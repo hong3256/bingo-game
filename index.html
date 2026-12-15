@@ -1182,8 +1182,10 @@ function viewHome() {
 
     (rows ? '<div class="card"><h2>최근 방</h2><ul class="mt6" style="display:grid;gap:6px">' + rows + '</ul></div>' : '') +
 
-    '<div class="card tight"><p class="muted tiny">💡 기본은 이 브라우저 안에서 도는 <b>로컬 모드</b>입니다. ' +
-    '오른쪽 위 상태 버튼을 눌러 Apps Script 주소를 넣으면 여러 휴대폰이 같은 방을 실시간으로 봅니다.</p></div>';
+    '<div class="card tight"><p class="muted tiny">' + (S.api
+      ? '💡 지금은 <b>서버 모드</b>라 여러 휴대폰이 같은 방을 실시간으로 봅니다. 다른 서버로 바꾸려면 오른쪽 위 상태 버튼을 누르세요.'
+      : '💡 지금은 이 브라우저 안에서만 도는 <b>로컬 모드</b>입니다. 오른쪽 위 상태 버튼에서 Apps Script 주소를 넣거나 ‘기본 서버로 되돌리기’를 누르면 여러 휴대폰이 같은 방을 함께 봅니다.') +
+      '</p></div>';
 }
 
 function viewError() {
