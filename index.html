@@ -799,6 +799,10 @@ function E_view_(room, asName) {
 
 
 /* ===================== 저장/전송 ===================== */
+/* 기본 서버 주소: 진홍님이 배포한 Apps Script 웹 앱(/exec).
+   저장된 주소가 없으면 이 주소로 바로 서버 모드가 됩니다. */
+var DEFAULT_API = 'https://script.google.com/macros/s/AKfycbxfz29DAX98Bvvc5H7g6rZlMQ_I8RU0Vdb4TM1ah33Vfvi9P0yl6MGwyaUW1FDTkyhdIw/exec';
+
 var LS = {
   api: 'bingo.api',
   me: 'bingo.me.',
@@ -1593,11 +1597,12 @@ function sheetSettings() {
   var cur = S.api || '';
   return '<div class="grab"></div><div class="sheethead"><h2>연결 설정</h2>' +
     '<button class="btn mini ghost" data-act="close-sheet">닫기</button></div>' +
-    '<p class="muted tiny">비워 두면 이 브라우저 안에서만 도는 <b>로컬 모드</b>입니다. ' +
-    'Apps Script 웹 앱 주소를 넣으면 여러 휴대폰이 같은 방을 함께 봅니다.</p>' +
+    '<p class="muted tiny">기본으로는 진홍님이 배포한 <b>빙고 서버</b>에 연결되어 여러 휴대폰이 같은 방을 함께 봅니다. ' +
+    '주소를 비우면 이 브라우저 안에서만 도는 <b>로컬 모드</b>가 됩니다.</p>' +
     '<input class="input mt" id="apiBox" value="' + esc(cur) + '" placeholder="https://script.google.com/macros/s/AKfy…/exec" autocomplete="off" spellcheck="false">' +
     '<div class="row mt"><button class="btn primary grow" data-act="api-save">저장</button>' +
     '<button class="btn ghost" data-act="api-clear">로컬로</button></div>' +
+    '<div class="row mt" style="justify-content:center"><button class="btn mini ghost" data-act="api-default">기본 서버로 되돌리기</button></div>' +
     '<p class="muted tiny mt">※ 주소를 바꾸면 이미 만든 방은 보이지 않습니다(방은 만든 쪽 저장소에 있음).</p>';
 }
 
@@ -1690,10 +1695,19 @@ function handleAct(act, el, ev) {
   }
   if (act === 'api-clear') {
     S.api = '';
-    lsDel(LS.api);
+    lsSet(LS.api, '');
     updateChrome();
     closeSheet();
     toast('로컬 모드로 바꿨어요.');
+    return;
+  }
+  if (act === 'api-default') {
+    S.api = DEFAULT_API;
+    lsDel(LS.api);
+    updateChrome();
+    closeSheet();
+    toast('기본 서버로 연결했어요.');
+    refresh();
     return;
   }
 
@@ -2039,7 +2053,7 @@ function shareLink() {
 
 /* ===================== 시작 ===================== */
 function boot() {
-  S.api = String(lsGet(LS.api, '') || '').trim();
+  S.api = String(lsGet(LS.api, DEFAULT_API) || '').trim();
 
   var params = {};
   try {
