@@ -1,0 +1,2110 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070b18">
+<meta name="description" content="각자 휴대폰으로 함께하는 실시간 멀티플레이 빙고 게임">
+<title>멀티 빙고 · 진홍 &amp; 피클</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{
+  min-height:100vh;
+  color:#eaf0ff;
+  background:#070b18;
+  background-image:
+    radial-gradient(900px 620px at 88% -12%,rgba(99,124,255,.30),transparent 62%),
+    radial-gradient(760px 520px at 4% 2%,rgba(75,227,176,.17),transparent 58%),
+    radial-gradient(700px 700px at 52% 108%,rgba(255,122,107,.14),transparent 62%);
+  background-attachment:fixed;
+  font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;
+  -webkit-tap-highlight-color:transparent;
+}
+button{font-family:inherit}
+h1,h2,h3{margin:0;letter-spacing:-.02em}
+h1{font-size:26px;font-weight:900}
+h2{font-size:17px;font-weight:800}
+h3{font-size:14px;font-weight:800;color:#c7d3ee}
+p{margin:0}
+ul{margin:0;padding:0;list-style:none}
+
+.wrap{max-width:640px;margin:0 auto;padding:0 14px calc(30px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 2px 10px;position:sticky;top:0;z-index:20;
+  background:linear-gradient(180deg,rgba(7,11,24,.92),rgba(7,11,24,.62) 70%,rgba(7,11,24,0));backdrop-filter:blur(8px)}
+.brand{display:flex;align-items:center;gap:8px;font-weight:900;font-size:16px;letter-spacing:-.02em}
+.brand .logo{font-size:19px}
+.pill{border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.07);color:#c8d4f0;font-size:12px;font-weight:800;
+  padding:7px 11px;border-radius:999px;cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.pill .dot{width:7px;height:7px;border-radius:50%;background:#8f9dbf}
+.pill.on{color:#8ff2d0;border-color:rgba(75,227,176,.42);background:rgba(75,227,176,.12)}
+.pill.on .dot{background:#4be3b0;box-shadow:0 0 8px #4be3b0}
+.pill.warn{color:#ffc0b4;border-color:rgba(255,122,107,.42);background:rgba(255,122,107,.12)}
+.pill.warn .dot{background:#ff7a6b}
+
+.card{background:linear-gradient(180deg,rgba(255,255,255,.072),rgba(255,255,255,.032));border:1px solid rgba(255,255,255,.095);
+  border-radius:18px;padding:16px;margin:0 0 12px;box-shadow:0 14px 34px rgba(3,6,16,.34)}
+.card.tight{padding:12px 14px}
+.card.boardcard{padding:10px}
+.card.center{text-align:center}
+.muted{color:#93a0c0;font-size:13.5px;line-height:1.5}
+.tiny{font-size:12px;line-height:1.45}
+.row{display:flex;align-items:center;gap:8px}
+.row.wrap2{flex-wrap:wrap}
+.between{justify-content:space-between}
+.grow{flex:1;min-width:0}
+.mt{display:block;margin-top:10px}
+.mt6{margin-top:6px}
+
+.btn{border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.075);color:#eaf0ff;font-weight:800;font-size:15px;
+  padding:13px 16px;border-radius:14px;cursor:pointer;line-height:1.15;transition:transform .1s,background .15s,opacity .15s;
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:48px}
+.btn:active{transform:scale(.985)}
+.btn.primary{background:linear-gradient(135deg,#61f2c4,#25bd90);color:#03251b;border-color:transparent;box-shadow:0 10px 26px rgba(37,189,144,.30)}
+.btn.ghost{background:rgba(255,255,255,.06)}
+.btn.danger{background:rgba(255,122,107,.15);color:#ffb9ae;border-color:rgba(255,122,107,.36)}
+.btn.full{width:100%}
+.btn.mini{font-size:12.5px;padding:9px 12px;min-height:38px;border-radius:11px}
+.btn:disabled{opacity:.4;pointer-events:none}
+.btn.amber{background:linear-gradient(135deg,#ffe08a,#ffc94b);color:#2b1c00;border-color:transparent;font-weight:900}
+
+.input{width:100%;background:rgba(9,14,30,.6);border:1px solid rgba(255,255,255,.14);color:#eaf0ff;border-radius:12px;
+  padding:12px 13px;font-size:15px;font-weight:600;font-family:inherit;outline:none;min-height:46px}
+.input::placeholder{color:#68769a;font-weight:500}
+.input:focus{border-color:rgba(75,227,176,.6);box-shadow:0 0 0 3px rgba(75,227,176,.13)}
+textarea.input{resize:vertical;line-height:1.5;min-height:92px}
+
+.hero{text-align:center;padding:14px 0 20px}
+.hero .hero-emoji{font-size:44px;line-height:1;filter:drop-shadow(0 10px 22px rgba(75,227,176,.35))}
+.hero h1{margin-top:10px;font-size:30px;background:linear-gradient(120deg,#b9fff0,#8ff2d0 40%,#b9c4ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .lead{color:#9daace;font-size:14px;margin-top:8px;font-weight:600}
+
+.step{font-size:12px;font-weight:900;color:#7ee8c4;letter-spacing:.06em;text-transform:uppercase;margin-bottom:10px}
+.prow{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.prow .pnum{width:22px;text-align:center;font-size:12px;font-weight:800;color:#7b88ab;flex:0 0 auto}
+.x{flex:0 0 auto;width:38px;height:38px;border-radius:11px;border:1px solid rgba(255,122,107,.28);background:rgba(255,122,107,.12);
+  color:#ffb9ae;font-size:17px;font-weight:800;cursor:pointer;line-height:1}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid rgba(255,255,255,.13);background:rgba(255,255,255,.06);color:#dbe4fb;font-weight:800;font-size:14px;
+  padding:10px 14px;border-radius:999px;cursor:pointer;line-height:1;min-height:42px;display:inline-flex;align-items:center;gap:5px}
+.chip.on{background:linear-gradient(135deg,#61f2c4,#25bd90);color:#03251b;border-color:transparent;box-shadow:0 8px 20px rgba(37,189,144,.28)}
+.chip.sm{font-size:12.5px;padding:7px 10px;min-height:34px}
+
+.switch{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700;color:#d5defa;cursor:pointer;padding:4px 0}
+.switch input{width:20px;height:20px;accent-color:#2bbd92;margin:0}
+
+.roomcard{position:relative;overflow:hidden}
+.roomcard::after{content:"";position:absolute;inset:-40% -20% auto auto;width:220px;height:220px;border-radius:50%;
+  background:radial-gradient(circle,rgba(139,125,255,.35),transparent 65%);pointer-events:none}
+.roomtop{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.badge{font-size:11px;font-weight:900;letter-spacing:.08em;color:#9fe9d3;background:rgba(75,227,176,.13);
+  border:1px solid rgba(75,227,176,.3);padding:4px 8px;border-radius:7px}
+.code{font-size:22px;font-weight:900;letter-spacing:.16em;color:#fff}
+.meta{color:#93a0c0;font-size:13px;font-weight:700;margin:6px 0 12px}
+
+.plist li{display:flex;align-items:center;gap:9px;padding:9px 0;border-top:1px solid rgba(255,255,255,.07);font-weight:700;font-size:14.5px}
+.plist li:first-child{border-top:none}
+.plist .st{margin-left:auto;font-size:12px;font-weight:800;color:#8f9dbf;white-space:nowrap}
+.plist .st.ok{color:#7ee8c4}
+.plist .st.mid{color:#ffd27a}
+.plist .who{width:20px;text-align:center}
+.cnt{color:#7ee8c4}
+
+.board{
+  --n:5;
+  --bw:min(calc(100vw - 60px),440px);
+  --cell:calc(var(--bw) / var(--n));
+  display:grid;grid-template-columns:repeat(var(--n),1fr);grid-template-rows:repeat(var(--n),1fr);
+  gap:clamp(3px,calc(var(--cell) * .07),9px);
+  width:100%;max-width:440px;aspect-ratio:1/1;margin:0 auto;touch-action:manipulation;
+}
+.cell{
+  position:relative;display:flex;align-items:center;justify-content:center;
+  font-size:clamp(9px,calc(var(--cell) * .42),30px);font-weight:900;font-variant-numeric:tabular-nums;
+  color:#c9d4ee;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.105);
+  border-radius:clamp(6px,calc(var(--cell) * .2),15px);padding:0;cursor:pointer;overflow:hidden;
+  line-height:1;letter-spacing:-.03em;transition:transform .12s,background .18s,color .18s,box-shadow .2s;
+  font-family:inherit;
+}
+.board[data-mode="word"] .cell{font-size:clamp(7px,calc(var(--cell) * .27),17px);line-height:1.06;word-break:keep-all;
+  overflow-wrap:anywhere;padding:3px;letter-spacing:-.04em}
+.cell.empty{color:rgba(255,255,255,.25);border-style:dashed;background:rgba(255,255,255,.022)}
+.cell.marked{background:linear-gradient(158deg,#67f3c7,#23b98c);color:#032a1e;border-color:transparent;
+  box-shadow:0 6px 16px rgba(37,189,144,.26)}
+.cell.inline{box-shadow:0 0 0 2px #ffc94b,0 8px 22px rgba(255,201,75,.34)}
+.cell.marked.inline{background:linear-gradient(158deg,#ffe79a,#ffc94b);color:#2b1c00}
+.cell.sel{transform:scale(.93);box-shadow:0 0 0 2px #fff,0 8px 18px rgba(255,255,255,.22);z-index:2}
+.cell.callable{border-color:rgba(75,227,176,.5);box-shadow:inset 0 0 0 1px rgba(75,227,176,.22)}
+.cell.callable::after{content:"";position:absolute;inset:auto 6px 5px 6px;height:3px;border-radius:3px;background:rgba(75,227,176,.55)}
+
+.turnbar{display:flex;align-items:center;gap:11px;padding:12px 14px;border-radius:16px;margin-bottom:10px;
+  background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.09)}
+.turnbar.mine{background:linear-gradient(120deg,rgba(75,227,176,.24),rgba(139,125,255,.20));
+  border-color:rgba(75,227,176,.5);box-shadow:0 12px 32px rgba(75,227,176,.18)}
+.turnbar .tico{font-size:22px;flex:0 0 auto}
+.turntitle{font-size:16px;font-weight:900;letter-spacing:-.02em}
+.turnsub{font-size:12.5px;color:#a6b3d4;font-weight:700;margin-top:3px;line-height:1.35}
+.turnbar.mine .turnsub{color:#bdf7e3}
+.turnround{font-size:11px;font-weight:900;color:#8d9abd;white-space:nowrap}
+
+.scores{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
+.scores::-webkit-scrollbar{display:none}
+.score{flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:7px 11px;border-radius:999px;font-size:12.5px;font-weight:800;
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09);color:#c7d3ee;white-space:nowrap}
+.score .md{font-size:13px}
+.score .ln{color:#8ff2d0}
+.score.me{border-color:rgba(139,125,255,.45);background:rgba(139,125,255,.14)}
+.score.turn{border-color:rgba(75,227,176,.62);background:rgba(75,227,176,.16);color:#e9fff8}
+.score.win{background:linear-gradient(135deg,rgba(255,224,138,.22),rgba(255,201,75,.16));border-color:rgba(255,201,75,.5);color:#ffe9a8}
+
+.called{display:flex;gap:6px;overflow-x:auto;padding:2px 0 2px;scrollbar-width:none}
+.called::-webkit-scrollbar{display:none}
+.called b{flex:0 0 auto;min-width:38px;text-align:center;padding:7px 9px;border-radius:10px;font-size:13px;font-weight:900;
+  background:rgba(75,227,176,.13);border:1px solid rgba(75,227,176,.28);color:#8ff2d0;font-variant-numeric:tabular-nums}
+.called b.fresh{background:rgba(75,227,176,.34);color:#f0fffb;border-color:rgba(75,227,176,.7);animation:pop .45s ease}
+.called .none{color:#7b88ab;font-size:12.5px;font-weight:700;padding:7px 0}
+
+.actionbar{margin:2px 0 12px}
+.hint{font-size:12.5px;color:#9daace;font-weight:700;text-align:center;padding:8px 4px;line-height:1.4}
+
+.result-hero{text-align:center;padding:8px 0 14px}
+.result-hero .trophy{font-size:56px;line-height:1;filter:drop-shadow(0 12px 26px rgba(255,201,75,.45))}
+.result-hero h1{margin-top:8px;font-size:25px}
+.ranklist li{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid rgba(255,255,255,.07)}
+.ranklist li:first-child{border-top:none}
+.ranklist .rk{width:30px;font-size:15px;font-weight:900;color:#9daace;text-align:center;flex:0 0 auto}
+.ranklist .nm{font-weight:800;font-size:15px}
+.ranklist .ln{margin-left:auto;font-size:12.5px;font-weight:800;color:#8ff2d0;white-space:nowrap}
+.ranklist li.first{background:linear-gradient(90deg,rgba(255,201,75,.16),transparent);border-radius:12px;padding-left:8px}
+.ranklist li.mine .nm{color:#bdb4ff}
+
+.foot{text-align:center;color:#5f6c8e;font-size:11.5px;font-weight:700;padding:18px 0 6px;letter-spacing:.02em}
+
+.sheet{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center;
+  background:rgba(3,6,16,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.sheet.hide{display:none}
+.sheetpanel{width:100%;max-width:520px;max-height:88vh;overflow:auto;background:#0c1225;border-radius:22px 22px 0 0;
+  border-top:1px solid rgba(255,255,255,.12);padding:16px 16px calc(16px + env(safe-area-inset-bottom));
+  box-shadow:0 -20px 50px rgba(0,0,0,.5);animation:up .22s ease}
+.sheethead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.sheethead h2{font-size:16px}
+.grab{width:42px;height:4px;border-radius:99px;background:rgba(255,255,255,.2);margin:0 auto 12px}
+
+.callgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:7px;margin-bottom:12px}
+.callgrid button{min-height:46px;border-radius:11px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.06);
+  color:#dbe4fb;font-weight:900;font-size:14px;cursor:pointer;font-family:inherit;overflow:hidden;padding:4px;
+  word-break:keep-all;overflow-wrap:anywhere;line-height:1.1}
+.callgrid button.done{background:rgba(75,227,176,.10);border-color:rgba(75,227,176,.22);color:#5f7f76;text-decoration:line-through}
+.callgrid button.mine{border-color:rgba(139,125,255,.55);background:rgba(139,125,255,.16);color:#cfc7ff}
+.callgrid button.sel{background:linear-gradient(135deg,#61f2c4,#25bd90);color:#03251b;border-color:transparent}
+
+.toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translate(-50%,16px);z-index:80;
+  max-width:calc(100vw - 40px);background:#101a34;border:1px solid rgba(255,255,255,.16);color:#eaf0ff;
+  font-size:13.5px;font-weight:700;padding:12px 16px;border-radius:13px;box-shadow:0 14px 36px rgba(0,0,0,.45);
+  opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;text-align:center;line-height:1.35}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+.empty-state{text-align:center;padding:26px 10px;color:#93a0c0;font-weight:700;font-size:14px}
+.spin{width:26px;height:26px;border-radius:50%;border:3px solid rgba(255,255,255,.15);border-top-color:#4be3b0;
+  margin:0 auto 12px;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pop{0%{transform:scale(.82)}62%{transform:scale(1.07)}100%{transform:scale(1)}}
+@keyframes up{from{transform:translateY(18px);opacity:.6}to{transform:translateY(0);opacity:1}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><span class="logo">🎯</span><span>멀티 빙고</span></div>
+    <div class="row" style="gap:6px">
+      <button class="pill" id="netBtn" data-act="settings"><span class="dot"></span><span id="netTxt">로컬</span></button>
+    </div>
+  </header>
+  <main id="main"></main>
+  <footer class="foot">만든이 이진홍 &amp; 피클</footer>
+</div>
+<div class="sheet hide" id="sheet"><div class="sheetpanel" id="sheetPanel"></div></div>
+<div class="toast" id="toast"></div>
+<script>
+(function () {
+'use strict';
+
+/* ============================================================
+ * 공용 엔진 — index.html 과 apps-script/Code.gs 에 똑같이 들어갑니다.
+ *  · 방 상태(room) 객체를 읽고 바꾸는 규칙만 담습니다 (IO 없음).
+ *  · 브라우저 로컬 모드와 Apps Script 서버가 같은 규칙을 쓰도록
+ *    이 블록은 두 파일에서 글자 하나까지 같아야 합니다.
+ *  · build.py 가 두 파일에 같은 내용을 넣습니다.
+ * ============================================================ */
+
+var E_SIZES = [3, 4, 5, 6, 7, 8];
+var E_ID_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+function E_now_() { return Date.now(); }
+
+function E_str_(v) { return v === undefined || v === null ? '' : String(v); }
+
+function E_token_() {
+  var s = '', i;
+  for (i = 0; i < 16; i++) s += E_ID_CHARS.charAt(Math.floor(Math.random() * E_ID_CHARS.length));
+  return s;
+}
+
+function E_roomId_() {
+  var s = '', i;
+  for (i = 0; i < 5; i++) s += E_ID_CHARS.charAt(Math.floor(Math.random() * E_ID_CHARS.length));
+  return s;
+}
+
+function E_merge_(a, b) {
+  var out = {}, k;
+  a = a || {}; b = b || {};
+  for (k in a) if (Object.prototype.hasOwnProperty.call(a, k)) out[k] = a[k];
+  for (k in b) if (Object.prototype.hasOwnProperty.call(b, k)) out[k] = b[k];
+  return out;
+}
+
+/* 이름·단어 목록 정리: 쉼표/줄바꿈/세미콜론으로 나누고 공백 정리 후 중복 제거 */
+function E_names_(input) {
+  var arr = [], i, v, out = [], seen = {};
+  if (typeof input === 'string') {
+    var raw = input.trim();
+    if (raw.charAt(0) === '[') {
+      try { input = JSON.parse(raw); } catch (e) { input = raw; }
+    }
+  }
+  if (typeof input === 'string') arr = input.split(/[\n\r,，、;]+/);
+  else if (input && input.length) arr = input;
+  for (i = 0; i < arr.length; i++) {
+    v = E_str_(arr[i]).replace(/\s+/g, ' ').trim().slice(0, 24);
+    if (!v || seen[v]) continue;
+    seen[v] = true;
+    out.push(v);
+  }
+  return out;
+}
+
+/* 이 방에서 부를 수 있는 전체 목록 (문자열) */
+function E_pool_(room) {
+  var out = [], i, n;
+  if (!room) return out;
+  if (room.mode === 'word') {
+    var w = room.words || [];
+    for (i = 0; i < w.length; i++) out.push(E_str_(w[i]));
+    return out;
+  }
+  n = Math.floor(Number(room.maxNum) || (Number(room.size) || 5) * (Number(room.size) || 5));
+  for (i = 1; i <= n; i++) out.push(String(i));
+  return out;
+}
+
+function E_calledMap_(room) {
+  var m = {}, arr = (room && room.called) || [], i;
+  for (i = 0; i < arr.length; i++) m[E_str_(arr[i])] = true;
+  return m;
+}
+
+function E_board_(input) {
+  var out = [], i;
+  if (typeof input === 'string') {
+    try { input = JSON.parse(input); } catch (e) { input = []; }
+  }
+  if (!input || !input.length) return out;
+  for (i = 0; i < input.length; i++) out.push(E_str_(input[i]).trim());
+  return out;
+}
+
+/* 빙고판의 칸별 체크 상태와 완성된 줄 계산 */
+function E_lines_(board, size, calledMap) {
+  var n = size * size, i, r, c, ok, count = 0;
+  var called = calledMap || {};
+  var marks = [], inLine = [];
+  for (i = 0; i < n; i++) {
+    marks.push(!!called[E_str_(board && board[i])]);
+    inLine.push(false);
+  }
+  for (r = 0; r < size; r++) {
+    ok = true;
+    for (c = 0; c < size; c++) { if (!marks[r * size + c]) { ok = false; break; } }
+    if (ok) { count++; for (c = 0; c < size; c++) inLine[r * size + c] = true; }
+  }
+  for (c = 0; c < size; c++) {
+    ok = true;
+    for (r = 0; r < size; r++) { if (!marks[r * size + c]) { ok = false; break; } }
+    if (ok) { count++; for (r = 0; r < size; r++) inLine[r * size + c] = true; }
+  }
+  ok = true;
+  for (i = 0; i < size; i++) { if (!marks[i * size + i]) { ok = false; break; } }
+  if (ok) { count++; for (i = 0; i < size; i++) inLine[i * size + i] = true; }
+  ok = true;
+  for (i = 0; i < size; i++) { if (!marks[i * size + (size - 1 - i)]) { ok = false; break; } }
+  if (ok) { count++; for (i = 0; i < size; i++) inLine[i * size + (size - 1 - i)] = true; }
+  return { count: count, marks: marks, inLine: inLine };
+}
+
+function E_validBoard_(room, board) {
+  if (!room) return false;
+  var n = room.size * room.size, i, v;
+  var list = E_pool_(room);
+  if (!board || board.length !== n) return false;
+  if (list.length < n) return false;
+  var pool = {}, seen = {};
+  for (i = 0; i < list.length; i++) pool[list[i]] = true;
+  for (i = 0; i < n; i++) {
+    v = E_str_(board[i]);
+    if (!v || !pool[v] || seen[v]) return false;
+    seen[v] = true;
+  }
+  return true;
+}
+
+/* 판을 새로 무작위로 채운다 (겹치지 않게) */
+function E_autoBoard_(room) {
+  var list = E_pool_(room).slice(), n = room.size * room.size, i, j, t;
+  for (i = list.length - 1; i > 0; i--) {
+    j = Math.floor(Math.random() * (i + 1));
+    t = list[i]; list[i] = list[j]; list[j] = t;
+  }
+  return list.slice(0, n);
+}
+
+/* 빙고판을 가진(=경기에 참여하는) 참가자의 인덱스 */
+function E_activeIdx_(room) {
+  var out = [], i;
+  for (i = 0; i < (room.players || []).length; i++) {
+    if (E_validBoard_(room, room.players[i].board)) out.push(i);
+  }
+  return out;
+}
+
+function E_find_(room, name) {
+  var n = E_str_(name), i;
+  for (i = 0; i < (room.players || []).length; i++) {
+    if (room.players[i].name === n) return room.players[i];
+  }
+  return null;
+}
+
+function E_findIdx_(room, name) {
+  var n = E_str_(name), i;
+  for (i = 0; i < (room.players || []).length; i++) {
+    if (room.players[i].name === n) return i;
+  }
+  return -1;
+}
+
+function E_nextTurn_(room, from) {
+  var act = E_activeIdx_(room), pos;
+  if (!act.length) { room.turn = -1; return; }
+  pos = act.indexOf(typeof from === 'number' ? from : room.turn);
+  room.turn = act[(pos + 1) % act.length];
+}
+
+function E_ranked_(room) {
+  var c = 0, i;
+  for (i = 0; i < (room.players || []).length; i++) if (Number(room.players[i].rank) > 0) c++;
+  return c;
+}
+
+function E_allDone_(room) {
+  var act = E_activeIdx_(room), i;
+  if (!act.length) return false;
+  for (i = 0; i < act.length; i++) if (!(Number(room.players[act[i]].rank) > 0)) return false;
+  return true;
+}
+
+/* 모두 준비되어 자동 시작해도 되는 상태인가.
+   준비가 늦은 사람이 판을 아직 안 만들었으면 기다리고,
+   이미 경기에 끼지 않겠다고(ready=false) 표시한 사람은 기다리지 않는다. */
+function E_readyToStart_(room) {
+  var act = E_activeIdx_(room), i, p, has;
+  if (act.length < 2) return false;
+  for (i = 0; i < (room.players || []).length; i++) {
+    p = room.players[i];
+    has = E_validBoard_(room, p.board);
+    if (has && !p.ready) return false;
+    if (!has && p.board && p.board.length) return false;  /* 아직 만드는 중 */
+    if (!has && p.ready !== false) return false;          /* 아무 표시도 없는 사람이 남았다 */
+  }
+  for (i = 0; i < act.length; i++) if (!room.players[act[i]].ready) return false;
+  return true;
+}
+
+/* 준비가 늦은 사람을 건너뛰고 시작해도 되는가:
+   판이 준비된 사람 전원이 ready 이고, 남은 사람 전원이 ready=false 로 표시한 상태 */
+function E_readySkipOk_(room) {
+  var act = E_activeIdx_(room), i, p, has, skip = 0;
+  if (act.length < 2) return false;
+  for (i = 0; i < (room.players || []).length; i++) {
+    p = room.players[i];
+    has = E_validBoard_(room, p.board);
+    if (has && !p.ready) return false;
+    if (!has && p.board && p.board.length) return false;
+    if (!has && p.ready === false) skip++;
+    else if (!has) return false;   /* 아직 아무 표시도 없는 사람이 남았다 */
+  }
+  for (i = 0; i < act.length; i++) if (!room.players[act[i]].ready) return false;
+  return skip > 0;
+}
+
+/* 순위 목록: 등수 오른 순서 → 빙고 줄 많은 순 */
+function E_rankList_(room) {
+  var cm = E_calledMap_(room), out = [], i, p;
+  for (i = 0; i < (room.players || []).length; i++) {
+    p = room.players[i];
+    if (!E_validBoard_(room, p.board)) continue;
+    out.push({
+      name: p.name,
+      rank: Number(p.rank) || 0,
+      lines: E_lines_(p.board, room.size, cm).count,
+      finishLines: Number(p.finishLines) || 0,
+      finishedAt: Number(p.finishedAt) || 0
+    });
+  }
+  out.sort(function (a, b) {
+    if (a.rank && b.rank) return a.rank - b.rank;
+    if (a.rank) return -1;
+    if (b.rank) return 1;
+    if (b.lines !== a.lines) return b.lines - a.lines;
+    return a.name < b.name ? -1 : 1;
+  });
+  return out;
+}
+
+function E_host_(room, p) {
+  return !!room && !!p && String(p.hostToken || '') !== '' && String(p.hostToken) === String(room.hostToken);
+}
+
+function E_start_(room) {
+  var act = E_activeIdx_(room), i;
+  if (act.length < 2) throw new Error('빙고판을 만든 사람이 2명 이상이어야 시작할 수 있습니다.');
+  room.phase = 'playing';
+  room.called = [];
+  room.turn = act[0];
+  room.startedAt = E_now_();
+  room.endedAt = 0;
+  room.endReason = '';
+  for (i = 0; i < room.players.length; i++) {
+    room.players[i].rank = 0;
+    room.players[i].finishedAt = 0;
+    room.players[i].finishLines = 0;
+  }
+  return room;
+}
+
+function E_end_(room, why) {
+  if (room.phase === 'ended') return room;
+  room.phase = 'ended';
+  room.endedAt = E_now_();
+  room.endReason = E_str_(why);
+  return room;
+}
+
+function E_again_(room) {
+  var act = E_activeIdx_(room), i, p;
+  if (act.length < 2) throw new Error('다시 하려면 빙고판을 가진 참가자가 2명 이상이어야 합니다.');
+  for (i = 0; i < room.players.length; i++) {
+    p = room.players[i];
+    if (act.indexOf(i) >= 0) {
+      p.board = E_autoBoard_(room);
+      p.ready = true;
+      p.hasBoard = true;
+    } else {
+      p.board = [];
+      p.ready = false;
+      p.hasBoard = false;
+    }
+    p.rank = 0;
+    p.finishedAt = 0;
+    p.finishLines = 0;
+  }
+  room.round = (Number(room.round) || 1) + 1;
+  room.called = [];
+  room.phase = 'playing';
+  room.turn = act[0];
+  room.startedAt = E_now_();
+  room.endedAt = 0;
+  room.endReason = '';
+  return room;
+}
+
+function E_call_(room, item, byName) {
+  var v = E_str_(item).trim(), pool, cm, act, i, p, info;
+  if (room.phase !== 'playing') throw new Error('지금은 부를 수 없습니다.');
+  pool = E_pool_(room);
+  if (pool.indexOf(v) < 0) throw new Error('이 방에 없는 숫자/단어입니다.');
+  if (E_calledMap_(room)[v]) throw new Error('이미 부른 숫자/단어입니다.');
+  room.called = room.called || [];
+  room.called.push(v);
+  cm = E_calledMap_(room);
+  act = E_activeIdx_(room);
+  for (i = 0; i < act.length; i++) {
+    p = room.players[act[i]];
+    if (Number(p.rank) > 0) continue;
+    info = E_lines_(p.board, room.size, cm);
+    if (info.count >= Number(room.target || 1)) {
+      p.rank = E_ranked_(room) + 1;
+      p.finishedAt = E_now_();
+      p.finishLines = info.count;
+      p.finishedBy = E_str_(byName);
+    }
+  }
+  E_nextTurn_(room, room.turn);
+  if (E_allDone_(room)) E_end_(room, 'all');
+  else if (room.called.length >= pool.length) E_end_(room, 'pool');
+  return { called: v };
+}
+
+function E_create_(opts) {
+  var o = opts || {};
+  var size = Math.floor(Number(o.size) || 5);
+  if (E_SIZES.indexOf(size) < 0) throw new Error('판 크기는 3×3 ~ 8×8 중에서 고를 수 있습니다.');
+  var cells = size * size;
+  var target = Math.floor(Number(o.target) || 1);
+  if (target < 1) target = 1;
+  if (target > 5) target = 5;
+  var mode = o.mode === 'word' ? 'word' : 'number';
+  var maxNum = Math.floor(Number(o.maxNum) || cells);
+  if (maxNum > 999) maxNum = 999;
+  if (maxNum < cells) throw new Error('최대 숫자는 판 칸 수(' + cells + ') 이상이어야 합니다.');
+  var names = E_names_(o.players);
+  if (names.length < 2) throw new Error('참가자 이름을 2명 이상 넣어 주세요.');
+  if (names.length > 40) throw new Error('참가자는 40명까지 됩니다.');
+  var words = [];
+  if (mode === 'word') {
+    words = E_names_(o.words);
+    if (words.length < cells) throw new Error('단어는 ' + cells + '개 이상 필요합니다 (지금 ' + words.length + '개)');
+  }
+  var now = E_now_(), players = [], i;
+  for (i = 0; i < names.length; i++) {
+    players.push({ name: names[i], board: [], ready: false, rank: 0, finishedAt: 0, finishLines: 0 });
+  }
+  return {
+    id: E_str_(o.id || E_roomId_()).toUpperCase(),
+    name: E_str_(o.name).trim().slice(0, 40) || '빙고 방',
+    size: size,
+    target: target,
+    mode: mode,
+    maxNum: mode === 'number' ? maxNum : cells,
+    words: mode === 'word' ? words : [],
+    players: players,
+    phase: 'lobby',
+    called: [],
+    round: 1,
+    rev: 0,
+    turn: -1,
+    autoStart: o.autoStart === false ? false : true,
+    hostToken: E_str_(o.hostToken || E_token_()),
+    createdAt: now,
+    updatedAt: now,
+    loggedRound: 0
+  };
+}
+
+/* 방 상태를 바꾸는 동작 (IO 없이 room 만 고친다) */
+function E_act_(room, action, p, as) {
+  var i, pl, act;
+  p = p || {};
+
+  if (action === 'saveBoard' || action === 'ready') {
+    pl = E_find_(room, p.name);
+    if (!pl) throw new Error('참가자 목록에 없는 이름입니다.');
+    if (action === 'saveBoard') {
+      if (room.phase !== 'lobby') throw new Error('빙고판은 게임 시작 전에만 만들 수 있습니다.');
+      var board = E_board_(p.board);
+      if (!board.length) throw new Error('빙고칸을 모두 채워 주세요.');
+      if (!E_validBoard_(room, board)) throw new Error('빙고판을 확인해 주세요. 칸이 겹치거나 비었습니다.');
+      pl.board = board;
+    }
+    if (p.ready === true || p.ready === false) pl.ready = p.ready;
+    else if (action === 'ready') pl.ready = true;
+    /* 아직 준비 중인 사람이 있으면 기다리고, 늦은 사람은 건너뛰고 시작한다 */
+    if (room.autoStart && E_readyToStart_(room)) E_start_(room);
+    else if (room.autoStart && p.ready === false && E_readySkipOk_(room)) E_start_(room);
+    return room;
+  }
+
+  if (action === 'start') {
+    if (!E_host_(room, p)) throw new Error('방장만 시작할 수 있습니다.');
+    if (room.phase !== 'lobby') throw new Error('이미 시작한 방입니다.');
+    return E_start_(room);
+  }
+
+  if (action === 'call') {
+    var who = E_str_(p.name);
+    var isHost = E_host_(room, p);
+    if (room.phase !== 'playing') throw new Error('게임이 진행 중일 때만 부를 수 있습니다.');
+    if (!isHost) {
+      if (!E_find_(room, who)) throw new Error('참가자를 찾을 수 없습니다.');
+      act = E_activeIdx_(room);
+      if (room.turn !== E_findIdx_(room, who)) throw new Error('지금은 내 차례가 아닙니다.');
+      if (act.indexOf(room.turn) < 0) throw new Error('지금은 부를 차례가 없습니다.');
+    }
+    return E_call_(room, p.item, who || '방장') || room;
+  }
+
+  if (action === 'end') {
+    if (!E_host_(room, p)) throw new Error('방장만 끝낼 수 있습니다.');
+    if (room.phase !== 'playing') throw new Error('진행 중인 게임이 없습니다.');
+    return E_end_(room, 'host');
+  }
+
+  if (action === 'again') {
+    if (!E_host_(room, p)) throw new Error('방장만 새 판을 시작할 수 있습니다.');
+    if (room.phase !== 'ended') throw new Error('게임이 끝난 뒤에 시작할 수 있습니다.');
+    return E_again_(room);
+  }
+
+  if (action === 'addPlayer') {
+    if (!E_host_(room, p)) throw new Error('방장만 참가자를 추가할 수 있습니다.');
+    if (room.phase !== 'lobby') throw new Error('참가자는 시작 전에만 추가할 수 있습니다.');
+    var add = E_names_(p.name);
+    if (!add.length) throw new Error('추가할 이름을 넣어 주세요.');
+    if (add.length > 1) throw new Error('한 번에 한 명씩 추가해 주세요.');
+    if (E_find_(room, add[0])) throw new Error('이미 있는 이름입니다.');
+    if (room.players.length >= 40) throw new Error('참가자는 40명까지 됩니다.');
+    room.players.push({ name: add[0], board: [], ready: false, rank: 0, finishedAt: 0, finishLines: 0 });
+    return room;
+  }
+
+  if (action === 'removePlayer') {
+    if (!E_host_(room, p)) throw new Error('방장만 참가자를 뺄 수 있습니다.');
+    if (room.phase !== 'lobby') throw new Error('참가자는 시작 전에만 뺄 수 있습니다.');
+    i = E_findIdx_(room, p.name);
+    if (i < 0) throw new Error('그런 참가자가 없습니다.');
+    room.players.splice(i, 1);
+    return room;
+  }
+
+  if (action === 'autoStart') {
+    if (!E_host_(room, p)) throw new Error('방장만 바꿀 수 있습니다.');
+    room.autoStart = !(p.autoStart === false || p.autoStart === 'false');
+    if (room.autoStart && room.phase === 'lobby' && E_readyToStart_(room)) E_start_(room);
+    return room;
+  }
+
+  throw new Error('알 수 없는 요청입니다: ' + action);
+}
+
+/* io: {load(roomId), save(room), log(room), withRoom(roomId, as, fn)} */
+function E_route_(io, p) {
+  var src = p || {};
+  var action = E_str_(src.action);
+  var as = E_str_(src.as || src.name);
+  var id, room, tries;
+
+  if (!action) throw new Error('요청이 비어 있습니다.');
+
+  if (action === 'create') {
+    /* 클라이언트가 방 코드를 보내 오면 그대로 쓴다(전송이 한 번 더 일어나도 같은 방). */
+    id = E_str_(src.id || '').toUpperCase();
+    if (!id || io.load(id)) {
+      id = '';
+      for (tries = 0; tries < 40; tries++) {
+        id = E_roomId_();
+        if (!io.load(id)) break;
+      }
+    }
+    room = E_create_(E_merge_(src, { id: id }));
+    io.save(room);
+    return { roomId: room.id, hostToken: room.hostToken, room: E_view_(room, as) };
+  }
+
+  if (action === 'get' || action === 'peek') {
+    room = io.load(src.room);
+    if (!room) throw new Error('NO_ROOM');
+    if (action === 'get' && src.rev !== undefined && src.rev !== null && src.rev !== '' &&
+      Number(src.rev) === Number(room.rev)) {
+      return { rev: Number(room.rev) || 0, unchanged: true, me: E_meOnly_(room, src.as) };
+    }
+    return E_view_(room, as);
+  }
+
+  id = E_str_(src.room).toUpperCase();
+  if (!id) throw new Error('방 코드가 없습니다.');
+  return io.withRoom(id, as, function (r) { E_act_(r, action, src, as); });
+}
+
+/* rev 가 같아도 '내 이름' 응답은 보내 준다 (이름 선택 화면 갱신용) */
+function E_meOnly_(room, asName) {
+  var n = E_str_(asName), i;
+  if (!n) return null;
+  for (i = 0; i < (room.players || []).length; i++) {
+    if (room.players[i].name === n) return { name: n };
+  }
+  return null;
+}
+
+/* 클라이언트로 보낼 화면용 상태 */
+function E_view_(room, asName) {
+  var cm = E_calledMap_(room);
+  var players = [], me = null, i, p, info, has;
+  var turn = (room.phase === 'playing' && typeof room.turn === 'number') ? room.turn : -1;
+  var size = room.size;
+
+  for (i = 0; i < room.players.length; i++) {
+    p = room.players[i];
+    has = E_validBoard_(room, p.board);
+    info = has ? E_lines_(p.board, size, cm) : { count: 0, marks: [], inLine: [] };
+    players.push({
+      name: p.name,
+      ready: !!p.ready,
+      hasBoard: has && p.hasBoard !== false,
+      lines: info.count,
+      rank: Number(p.rank) || 0,
+      isTurn: turn === i
+    });
+    if (p.name === E_str_(asName)) {
+      me = {
+        name: p.name,
+        ready: !!p.ready,
+        hasBoard: has,
+        lines: info.count,
+        rank: Number(p.rank) || 0,
+        board: p.board || [],
+        marks: info.marks,
+        inLine: info.inLine,
+        isTurn: turn === i,
+        canCall: room.phase === 'playing' && turn === i
+      };
+    }
+  }
+
+  return {
+    id: room.id,
+    name: room.name,
+    size: size,
+    target: Number(room.target) || 1,
+    mode: room.mode,
+    maxNum: Number(room.maxNum) || (size * size),
+    words: room.words || [],
+    poolSize: E_pool_(room).length,
+    phase: room.phase,
+    round: Number(room.round) || 1,
+    rev: Number(room.rev) || 0,
+    autoStart: room.autoStart !== false,
+    turn: turn,
+    turnName: turn >= 0 && room.players[turn] ? room.players[turn].name : '',
+    called: room.called || [],
+    players: players,
+    me: me,
+    startedAt: Number(room.startedAt) || 0,
+    endedAt: Number(room.endedAt) || 0,
+    endReason: E_str_(room.endReason),
+    serverNow: E_now_()
+  };
+}
+
+
+/* ===================== 저장/전송 ===================== */
+var LS = {
+  api: 'bingo.api',
+  me: 'bingo.me.',
+  host: 'bingo.host.',
+  recent: 'bingo.recent',
+  log: 'bingo.log'
+};
+
+function lsGet(k, d) { try { var v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+function lsDel(k) { try { localStorage.removeItem(k); } catch (e) { } }
+function jsGet(k, d) { try { var v = lsGet(k, ''); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+function jsSet(k, v) { return lsSet(k, JSON.stringify(v)); }
+
+/* ---------- 브라우저 저장소 백엔드 (로컬 테스트 모드) ---------- */
+var Local = {
+  key: function (id) { return 'bingo.room.' + String(id || '').toUpperCase(); },
+  load: function (id) {
+    var raw = lsGet(Local.key(id), '');
+    if (!raw) return null;
+    try { return JSON.parse(raw); } catch (e) { return null; }
+  },
+  save: function (room) {
+    if (!lsSet(Local.key(room.id), JSON.stringify(room))) {
+      throw new Error('브라우저 저장 공간이 가득 찼어요. 오래된 방을 지워 주세요.');
+    }
+  },
+  log: function (room) {
+    try {
+      var arr = jsGet(LS.log, []);
+      arr.unshift({ id: room.id, name: room.name, round: room.round, at: E_now_(), order: E_rankList_(room) });
+      jsSet(LS.log, arr.slice(0, 20));
+    } catch (e) { }
+    room.loggedRound = Number(room.round) || 1;
+  },
+  io: function () {
+    return {
+      load: Local.load,
+      save: Local.save,
+      log: Local.log,
+      withRoom: function (roomId, as, fn) {
+        var room = Local.load(roomId);
+        if (!room) throw new Error('NO_ROOM');
+        fn(room);
+        if (room.phase === 'ended' && Number(room.loggedRound || 0) !== Number(room.round || 1)) Local.log(room);
+        room.rev = (Number(room.rev) || 0) + 1;
+        room.updatedAt = E_now_();
+        Local.save(room);
+        return E_view_(room, as);
+      }
+    };
+  },
+  call: function (p) { return E_route_(Local.io(), p); }
+};
+
+/* ---------- Apps Script 백엔드 ---------- */
+function encodeParams(obj) {
+  var q = [], k, v;
+  for (k in obj) {
+    if (!Object.prototype.hasOwnProperty.call(obj, k)) continue;
+    v = obj[k];
+    if (v === undefined || v === null) continue;
+    if (typeof v === 'object') v = JSON.stringify(v);
+    q.push(encodeURIComponent(k) + '=' + encodeURIComponent(String(v)));
+  }
+  return q.join('&');
+}
+
+function unwrapPayload(txt) {
+  var j;
+  try { j = JSON.parse(txt); } catch (e) { throw new Error('서버 응답을 읽지 못했어요.'); }
+  if (!j || j.ok === false) {
+    var err = new Error((j && j.error) || '서버 오류');
+    err.permanent = true;
+    throw err;
+  }
+  return j.data === undefined ? j : j.data;
+}
+
+function fetchText(url, opt, timeoutMs) {
+  var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+  var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, timeoutMs || 15000);
+  var o = opt || {};
+  o.cache = 'no-store';
+  if (ctrl) o.signal = ctrl.signal;
+  return fetch(url, o).then(function (r) {
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.text();
+  }).then(function (txt) {
+    clearTimeout(timer);
+    return unwrapPayload(txt);
+  }, function (e) {
+    clearTimeout(timer);
+    throw e;
+  });
+}
+
+function jsonp(params, timeoutMs) {
+  return new Promise(function (resolve, reject) {
+    var url = S.api;
+    if (!url) { reject(new Error('NO_API')); return; }
+    var cb = 'bingoCb' + Date.now().toString(36) + Math.floor(Math.random() * 9999);
+    var s = document.createElement('script');
+    var done = false;
+    var timer = setTimeout(function () {
+      if (done) return;
+      done = true; cleanup(); reject(new Error('서버 응답이 너무 늦어요.'));
+    }, timeoutMs || 15000);
+    function cleanup() {
+      clearTimeout(timer);
+      try { delete window[cb]; } catch (e) { window[cb] = undefined; }
+      if (s.parentNode) s.parentNode.removeChild(s);
+    }
+    window[cb] = function (j) {
+      if (done) return;
+      done = true; cleanup();
+      if (!j || j.ok === false) {
+        var err = new Error((j && j.error) || 'SERVER_ERROR');
+        err.permanent = true;
+        reject(err);
+        return;
+      }
+      resolve(j.data === undefined ? j : j.data);
+    };
+    s.onerror = function () { if (done) return; done = true; cleanup(); reject(new Error('NETWORK')); };
+    s.src = url + (url.indexOf('?') >= 0 ? '&' : '?') + encodeParams(params) + '&callback=' + cb + '&_=' + Date.now();
+    document.head.appendChild(s);
+  });
+}
+
+var Remote = {
+  call: function (p) {
+    var action = String(p.action || '');
+    if (!S.api) return Promise.reject(new Error('NO_API'));
+    if (action === 'get' || action === 'peek') return Remote.get(p);
+    return Remote.post(p).catch(function (err) {
+      if (err && err.permanent) throw err;
+      return Remote.get(p);
+    });
+  },
+  get: function (p) {
+    var url = S.api + (S.api.indexOf('?') >= 0 ? '&' : '?') + encodeParams(p) + '&_=' + Date.now();
+    return fetchText(url, { method: 'GET' }, 12000).catch(function (err) {
+      if (err && err.permanent) throw err;
+      return jsonp(p, 12000);
+    });
+  },
+  post: function (p) {
+    return fetchText(S.api, {
+      method: 'POST',
+      redirect: 'follow',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(p)
+    }, 30000).catch(function (err) {
+      if (err && err.permanent) throw err;
+      return fetch(S.api, {
+        method: 'POST',
+        mode: 'no-cors',
+        redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(p)
+      }).then(function () { return { unverified: true, rev: 0 }; }).catch(function () { throw err; });
+    });
+  }
+};
+
+function callApi(action, payload) {
+  var p = E_merge_({ action: action }, payload || {});
+  if (S.api) return Remote.call(p);
+  return new Promise(function (resolve, reject) {
+    try { resolve(E_route_(Local.io(), p)); } catch (e) { reject(e); }
+  });
+}
+
+/* ===================== 화면 상태 ===================== */
+var S = {
+  api: '',
+  roomId: '',
+  hostToken: '',
+  me: '',
+  room: null,
+  rev: 0,
+  html: '',
+  renderedView: '',
+  error: '',
+  busy: false,
+  polling: false,
+  fails: 0,
+  timer: null,
+  sel: -1,
+  draft: null,
+  build: null,
+  sheet: '',
+  sheetSel: '',
+  fresh: ''
+};
+
+var $main = document.getElementById('main');
+var $toast = document.getElementById('toast');
+var $sheet = document.getElementById('sheet');
+var $panel = document.getElementById('sheetPanel');
+
+function $(id) { return document.getElementById(id); }
+function esc(s) {
+  return String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+function vibrate(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) { } }
+
+var toastTimer = null;
+function toast(msg, ms) {
+  $toast.textContent = String(msg || '');
+  $toast.className = 'toast show';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { $toast.className = 'toast'; }, ms || 2400);
+}
+
+function errText(e) {
+  var m = String((e && e.message) || e || '');
+  if (m === 'NO_ROOM') return '그런 방이 없어요. 방 코드를 확인해 주세요.';
+  if (m === 'NO_API') return '서버 주소가 없어요. 설정에서 Apps Script 주소를 넣어 주세요.';
+  if (m === 'NETWORK' || /Failed to fetch|NetworkError|Load failed/i.test(m)) return '서버에 연결하지 못했어요. 잠시 뒤 다시 해 볼게요.';
+  if (/AbortError|응답이 너무 늦/.test(m)) return '서버 응답이 늦어요. 다시 시도해 주세요.';
+  return m || '문제가 생겼어요.';
+}
+
+function linkFor(roomId) {
+  var base = location.origin + location.pathname;
+  var q = '?r=' + encodeURIComponent(String(roomId || '').toUpperCase());
+  if (S.api) q += '&api=' + encodeURIComponent(S.api);
+  return base + q;
+}
+
+function addRecent(id, name) {
+  var arr = jsGet(LS.recent, []), out = [], i;
+  for (i = 0; i < arr.length; i++) if (arr[i] && arr[i].id !== id) out.push(arr[i]);
+  out.unshift({ id: id, name: name || '빙고 방', at: E_now_() });
+  jsSet(LS.recent, out.slice(0, 8));
+}
+
+/* ===================== 방 상태 반영/폴링 ===================== */
+function applyRoom(v) {
+  if (!v || v.unchanged) return;
+  S.room = v;
+  S.rev = Number(v.rev) || 0;
+  S.fails = 0;
+  S.error = '';
+  if (v.me && v.me.name !== S.me) {
+    S.me = v.me.name;
+    lsSet(LS.me + v.id, S.me);
+  }
+  S.sel = -1;
+  render();
+  updateChrome();
+}
+
+function poll(silent) {
+  if (!S.roomId) return Promise.resolve();
+  if (S.pollPromise) return S.pollPromise;
+  var p = { action: 'get', room: S.roomId, as: S.me, rev: S.room ? S.rev : -1 };
+  S.pollPromise = callApi('get', p).then(function (v) {
+    if (!v) return;
+    if (v.unchanged) {
+      S.fails = 0;
+      /* 내 이름은 rev 와 무관하게 방에 등록될 수 있으니 이름이 생겼으면 다시 그린다 */
+      if (v.me && v.me.name && v.me.name !== (S.room && S.room.me && S.room.me.name)) {
+        S.me = v.me.name;
+        lsSet(LS.me + S.roomId, S.me);
+        poll(false);
+      } else {
+        updateChrome();
+      }
+      return;
+    }
+    applyRoom(v);
+  }).catch(function (e) {
+    S.fails++;
+    updateChrome();
+    if (String((e && e.message) || '') === 'NO_ROOM') {
+      S.error = '그런 방이 없어요. 방 코드나 초대 링크를 확인해 주세요.';
+      stopPoll();
+      render();
+      return;
+    }
+    if (!silent && S.fails <= 1) toast(errText(e));
+  }).then(function () {
+    S.pollPromise = null;
+  });
+  return S.pollPromise;
+}
+
+function refresh() {
+  return poll(true);
+}
+
+function startPoll() {
+  stopPoll();
+  S.timer = setInterval(function () { poll(true); }, document.hidden ? 7000 : 2000);
+}
+
+function stopPoll() {
+  if (S.timer) clearInterval(S.timer);
+  S.timer = null;
+}
+
+/* ===================== 화면 고르기 ===================== */
+function currentView() {
+  if (S.error) return 'error';
+  if (S.view === 'create') return 'create';
+  if (!S.roomId) return 'home';
+  if (!S.room) return 'loading';
+  var r = S.room;
+  if (!r.me) return 'lobby';
+  if (r.phase === 'lobby') return (r.me.ready && r.me.hasBoard) ? 'waiting' : 'build';
+  if (r.phase === 'playing') return 'play';
+  return 'result';
+}
+
+function render() {
+  var v = currentView();
+  var html;
+  if (v === 'create') html = viewCreate();
+  else if (v === 'home') html = viewHome();
+  else if (v === 'error') html = viewError();
+  else if (v === 'loading') html = viewLoading();
+  else if (v === 'lobby') html = viewLobby();
+  else if (v === 'build') html = viewBuild();
+  else if (v === 'waiting') html = viewWaiting();
+  else if (v === 'play') html = viewPlay();
+  else html = viewResult();
+
+  if (v !== 'build') S.build = null;
+
+  if (html !== S.html) {
+    S.html = html;
+    $main.innerHTML = html;
+    if (v !== S.renderedView) {
+      S.renderedView = v;
+      try { window.scrollTo(0, 0); } catch (e) { }
+    }
+    if (v === 'create') updateCreateHints();
+  }
+  updateChrome();
+}
+
+function updateChrome() {
+  var btn = $('netBtn');
+  var txt = $('netTxt');
+  if (!btn || !txt) return;
+  var cls = 'pill', label = '로컬';
+  if (S.api) { label = '서버'; cls += S.fails > 0 ? ' warn' : ' on'; }
+  if (S.roomId && S.fails > 0) { label = '연결 지연'; cls = 'pill warn'; }
+  btn.className = cls;
+  txt.textContent = label;
+}
+
+/* ===================== 화면: 홈 ===================== */
+function viewHome() {
+  var recent = jsGet(LS.recent, []), rows = '', i;
+  for (i = 0; i < recent.length; i++) {
+    rows += '<li><button class="chip sm" style="width:100%;justify-content:space-between" data-act="open-room" data-id="' +
+      esc(recent[i].id) + '"><span>' + esc(recent[i].name) + '</span><span class="muted tiny">' + esc(recent[i].id) + '</span></button></li>';
+  }
+  return '' +
+    '<section class="hero"><div class="hero-emoji">🎯</div><h1>멀티 빙고</h1>' +
+    '<p class="lead">각자 휴대폰으로 함께하는 실시간 빙고 게임</p></section>' +
+
+    '<div class="card"><div class="step">방장</div><h2>방 만들기</h2>' +
+    '<p class="muted mt6">참가자 이름과 판 크기, 목표 빙고 줄 수를 먼저 정해 방을 엽니다.</p>' +
+    '<button class="btn primary full mt" data-act="go-create">방 만들기</button></div>' +
+
+    '<div class="card"><div class="step">참가자</div><h2>초대 받았어요</h2>' +
+    '<div class="row mt6"><input class="input grow" id="joinCode" maxlength="5" placeholder="방 코드 5자" autocapitalize="characters" autocomplete="off" spellcheck="false">' +
+    '<button class="btn ghost" data-act="join-code">참여</button></div>' +
+    '<p class="muted tiny mt6">방장이 보낸 링크를 열면 코드를 넣지 않아도 됩니다.</p></div>' +
+
+    (rows ? '<div class="card"><h2>최근 방</h2><ul class="mt6" style="display:grid;gap:6px">' + rows + '</ul></div>' : '') +
+
+    '<div class="card tight"><p class="muted tiny">💡 기본은 이 브라우저 안에서 도는 <b>로컬 모드</b>입니다. ' +
+    '오른쪽 위 상태 버튼을 눌러 Apps Script 주소를 넣으면 여러 휴대폰이 같은 방을 실시간으로 봅니다.</p></div>';
+}
+
+function viewError() {
+  return '<div class="card center"><div class="result-hero"><div class="trophy">🧭</div></div>' +
+    '<h2>방을 찾지 못했어요</h2><p class="muted mt6">' + esc(S.error) + '</p>' +
+    '<button class="btn primary full mt" data-act="go-home">처음으로</button></div>';
+}
+
+function viewLoading() {
+  return '<div class="card center"><div class="empty-state"><div class="spin"></div>방 정보를 불러오는 중…</div></div>';
+}
+
+/* ===================== 화면: 방 만들기 ===================== */
+function draftInit() {
+  if (S.draft) return;
+  S.draft = {
+    name: '',
+    players: ['', '', ''],
+    size: 5,
+    target: 1,
+    mode: 'number',
+    maxNum: '',
+    words: '',
+    autoStart: true
+  };
+}
+
+function viewCreate() {
+  draftInit();
+  var d = S.draft, i, rows = '';
+  for (i = 0; i < d.players.length; i++) {
+    rows += '<div class="prow"><span class="pnum">' + (i + 1) + '</span>' +
+      '<input class="input grow" data-field="p-name" data-i="' + i + '" value="' + esc(d.players[i]) + '" ' +
+      'placeholder="' + (i === 0 ? '예: 진홍' : (i === 1 ? '예: 보은' : '이름')) + '" autocomplete="off" ' +
+      'autocapitalize="words" enterkeyhint="next">' +
+      (d.players.length > 2 ? '<button class="x" data-act="del-name" data-i="' + i + '" aria-label="이 참가자 빼기">×</button>' : '') +
+      '</div>';
+  }
+
+  var sizes = '', targets = '';
+  for (i = 0; i < E_SIZES.length; i++) {
+    sizes += '<button class="chip' + (d.size === E_SIZES[i] ? ' on' : '') + '" data-act="set-size" data-v="' + E_SIZES[i] + '">' +
+      E_SIZES[i] + '×' + E_SIZES[i] + '</button>';
+  }
+  for (i = 1; i <= 5; i++) {
+    targets += '<button class="chip' + (d.target === i ? ' on' : '') + '" data-act="set-target" data-v="' + i + '">' + i + '줄</button>';
+  }
+
+  var cells = d.size * d.size;
+  var wordNote = d.mode === 'word'
+    ? '<div class="mt"><label class="muted tiny" style="font-weight:800;display:block;margin-bottom:6px">단어 목록 <span id="wordHint"></span></label>' +
+      '<textarea class="input" id="wordsBox" data-field="words" placeholder="한 줄에 하나씩, 또는 쉼표로 구분\n예: 사과, 바나나, 포도 …">' + esc(d.words) + '</textarea></div>'
+    : '';
+
+  var numNote = d.mode === 'number'
+    ? '<div class="mt"><label class="muted tiny" style="font-weight:800;display:block;margin-bottom:6px">최대 숫자 <span id="maxHint"></span></label>' +
+      '<input class="input" id="maxNumBox" data-field="maxNum" inputmode="numeric" value="' + esc(d.maxNum) + '" placeholder="비우면 1 ~ ' + cells + '">' +
+      '<p class="muted tiny mt6">판 크기보다 크게 잡으면 1~최대 숫자 중에서 골라 채웁니다.</p></div>'
+    : '';
+
+  return '' +
+    '<div class="row" style="margin-bottom:10px"><button class="btn mini ghost" data-act="go-home">← 뒤로</button></div>' +
+    '<div class="card"><div class="step">방 만들기</div><h2>참가자 이름</h2>' +
+    '<p class="muted tiny mt6">쉼표나 줄바꿈으로 한 번에 붙여넣어도 됩니다.</p>' +
+    '<div class="mt" id="nameRows">' + rows + '</div>' +
+    '<div class="row between"><button class="btn mini ghost" data-act="add-name">＋ 이름 추가</button><span class="muted tiny" id="pvCount"></span></div>' +
+    '</div>' +
+
+    '<div class="card"><h2>빙고판 크기</h2><div class="chips mt6">' + sizes + '</div>' +
+    '<h2 class="mt">목표 빙고 줄 수</h2><p class="muted tiny">먼저 이 줄 수를 채운 사람이 우승!</p>' +
+    '<div class="chips mt6">' + targets + '</div></div>' +
+
+    '<div class="card"><h2>모드</h2><div class="chips mt6">' +
+    '<button class="chip' + (d.mode === 'number' ? ' on' : '') + '" data-act="set-mode" data-v="number">🔢 숫자 빙고</button>' +
+    '<button class="chip' + (d.mode === 'word' ? ' on' : '') + '" data-act="set-mode" data-v="word">📝 단어 빙고</button>' +
+    '</div>' + numNote + wordNote + '</div>' +
+
+    '<div class="card"><h2>방 이름</h2>' +
+    '<input class="input mt6" data-field="rname" value="' + esc(d.name) + '" placeholder="예: 우리 가족 빙고" maxlength="40" autocomplete="off">' +
+    '<label class="switch mt"><input type="checkbox" data-field="autoStart"' + (d.autoStart ? ' checked' : '') + '>모두 준비되면 자동 시작</label></div>' +
+
+    '<button class="btn primary full" data-act="create" id="createBtn">방 만들기</button>' +
+    '<p class="muted tiny" id="createWarn" style="text-align:center;margin-top:10px"></p>';
+}
+
+function playersInDraft() { return E_names_(S.draft ? S.draft.players : []); }
+
+function draftError() {
+  var d = S.draft;
+  var names = E_names_(d.players);
+  if (names.length < 2) return '참가자 이름을 2명 이상 넣어 주세요.';
+  if (d.mode === 'word') {
+    var ws = E_names_(d.words);
+    if (ws.length < d.size * d.size) return '단어를 ' + (d.size * d.size) + '개 이상 넣어 주세요 (지금 ' + ws.length + '개).';
+  } else {
+    var mx = Number(d.maxNum) || d.size * d.size;
+    if (mx < d.size * d.size) return '최대 숫자는 ' + (d.size * d.size) + ' 이상이어야 합니다.';
+  }
+  return '';
+}
+
+function updateCreateHints() {
+  var d = S.draft;
+  if (!d) return;
+  var cnt = $('pvCount');
+  if (cnt) {
+    var names = E_names_(d.players);
+    cnt.textContent = names.length ? names.length + '명 · ' + names.join(', ') : '이름을 넣어 주세요';
+  }
+  var wh = $('wordHint');
+  if (wh) {
+    var ws = E_names_(d.words).length;
+    wh.textContent = ws + ' / 최소 ' + (d.size * d.size) + '개' + (ws >= d.size * d.size ? ' ✓' : '');
+    wh.style.color = ws >= d.size * d.size ? '#7ee8c4' : '#ffb9ae';
+  }
+  var mh = $('maxHint');
+  if (mh) {
+    var cells = d.size * d.size;
+    var mx = Number(d.maxNum) || cells;
+    mh.textContent = mx >= cells ? '1 ~ ' + mx + ' (판에 ' + cells + '칸)' : '최소 ' + cells + ' 이상';
+    mh.style.color = mx >= cells ? '#7ee8c4' : '#ffb9ae';
+  }
+  var warn = $('createWarn');
+  if (warn) warn.textContent = draftError();
+  var btn = $('createBtn');
+  if (btn) btn.disabled = !!draftError();
+}
+
+/* ===================== 화면: 대기실(로비) ===================== */
+function statusOf(p) {
+  if (p.ready && p.hasBoard) return { txt: '준비 완료', cls: 'ok' };
+  if (p.hasBoard) return { txt: '판 만드는 중', cls: 'mid' };
+  return { txt: '참여 전', cls: '' };
+}
+
+function viewLobby() {
+  var r = S.room;
+  var isHost = !!S.hostToken;
+  var list = '', i, p, st, active = 0;
+  for (i = 0; i < r.players.length; i++) {
+    p = r.players[i];
+    st = statusOf(p);
+    if (p.hasBoard) active++;
+    list += '<li><span class="who">' + (p.name === S.me ? '🙋' : '👤') + '</span><span class="grow">' + esc(p.name) + '</span>' +
+      '<span class="st ' + st.cls + '">' + st.txt + '</span></li>';
+  }
+
+  var hostCard = '';
+  if (isHost) {
+    hostCard = '<div class="card"><div class="step">방장</div><h2>진행</h2>' +
+      '<label class="switch mt6"><input type="checkbox" data-act="toggle-auto"' + (r.autoStart ? ' checked' : '') + '>모두 준비되면 자동 시작</label>' +
+      '<div class="row mt">' +
+      '<button class="btn primary grow" data-act="start"' + (active >= 2 ? '' : ' disabled') + '>게임 시작</button>' +
+      '<button class="btn ghost" data-act="host-add">＋ 이름</button></div>' +
+      '<p class="muted tiny mt6">빙고판을 만든 사람만 경기에 들어갑니다. 지금 ' + active + '명 준비됨 (2명 이상 필요).</p>' +
+      '</div>';
+  }
+
+  var joinBtn = '';
+  if (!S.me) {
+    joinBtn = r.phase === 'lobby'
+      ? '<button class="btn primary full" data-act="pick-name">나도 참여하기</button>'
+      : '<div class="card tight center"><p class="muted tiny">이미 시작한 방이에요. 다음 판부터 참여할 수 있습니다.</p></div>';
+  }
+
+  return '' +
+    '<div class="card roomcard">' +
+    '<div class="roomtop"><span class="badge">방 코드</span><span class="code">' + esc(r.id) + '</span></div>' +
+    '<h2>' + esc(r.name) + '</h2>' +
+    '<div class="meta">' + r.size + '×' + r.size + ' · 목표 ' + r.target + '줄 · ' +
+    (r.mode === 'word' ? '단어 빙고' : '숫자 빙고 1~' + r.maxNum) + ' · ' + r.players.length + '명</div>' +
+    '<div class="row"><button class="btn ghost grow" data-act="copy">🔗 링크 복사</button>' +
+    '<button class="btn ghost grow" data-act="share">📤 공유</button></div>' +
+    '</div>' +
+
+    '<div class="card"><h2>참가자 <span class="cnt">' + r.players.length + '</span></h2>' +
+    '<ul class="plist mt6">' + list + '</ul></div>' +
+
+    hostCard + joinBtn +
+    '<div class="card tight"><p class="muted tiny">참가자는 자기 휴대폰으로 링크를 열고 <b>본인 이름</b>을 골라 빙고판을 만듭니다.</p></div>';
+}
+
+/* ===================== 화면: 빙고판 만들기 ===================== */
+function ensureBuild() {
+  if (S.build) return;
+  var r = S.room;
+  var n = r.size * r.size;
+  var src = (r.me && r.me.board) || [];
+  var board = [], i;
+  for (i = 0; i < n; i++) board.push(src[i] === undefined ? '' : String(src[i]));
+  S.build = { board: board, sel: -1 };
+}
+
+function buildUsed() {
+  var m = {}, i, v;
+  for (i = 0; i < S.build.board.length; i++) {
+    v = String(S.build.board[i] || '');
+    if (v) m[v] = true;
+  }
+  return m;
+}
+
+function buildFill() {
+  var n = S.build.board.length, i, c = 0;
+  for (i = 0; i < n; i++) if (S.build.board[i]) c++;
+  return c;
+}
+
+function buildTrayHtml() {
+  var r = S.room, used = buildUsed(), pool = E_pool_(r), out = '', i, v;
+  for (i = 0; i < pool.length; i++) {
+    v = pool[i];
+    if (used[v]) continue;
+    out += '<button class="chip sm" data-act="tray" data-v="' + esc(v) + '">' + esc(v) + '</button>';
+  }
+  return out || '<span class="muted tiny">남은 칸이 없어요. 판이 가득 찼습니다.</span>';
+}
+
+function viewBuild() {
+  ensureBuild();
+  var r = S.room, n = r.size * r.size, i, v, cls, cells = '';
+  for (i = 0; i < n; i++) {
+    v = String(S.build.board[i] || '');
+    cls = 'cell' + (v ? '' : ' empty') + (S.build.sel === i ? ' sel' : '');
+    cells += '<button class="' + cls + '" data-act="bcell" data-i="' + i + '">' + esc(v) + '</button>';
+  }
+  var filled = buildFill();
+  var full = filled === n;
+  var tray = full ? '' : '<div class="card"><div class="row between"><h3>숫자·단어 넣기</h3>' +
+    '<button class="btn mini ghost" data-act="build-shuffle">🎲 자동으로</button></div>' +
+    '<p class="muted tiny mt6">빈 칸을 누르고 → 아래에서 숫자를 누르면 들어갑니다. 칸을 다시 누르면 빠집니다.</p>' +
+    '<div class="chips mt" style="max-height:170px;overflow:auto;-webkit-overflow-scrolling:touch">' + buildTrayHtml() + '</div></div>';
+
+  return '' +
+    '<div class="card boardcard"><div class="row between" style="padding:4px 6px 10px">' +
+    '<h2>내 빙고판 <span class="muted tiny">' + r.size + '×' + r.size + '</span></h2>' +
+    '<span class="muted tiny"><b style="color:' + (full ? '#7ee8c4' : '#ffd27a') + '">' + filled + '/' + n + '</b></span></div>' +
+    '<div class="board" data-mode="' + r.mode + '" style="--n:' + r.size + '">' + cells + '</div></div>' +
+
+    '<div class="row" style="margin-bottom:12px">' +
+    '<button class="btn ghost grow" data-act="build-auto">🎲 자동 랜덤 채우기</button>' +
+    '<button class="btn ghost" data-act="build-clear">지우기</button></div>' +
+
+    tray +
+
+    '<button class="btn primary full" data-act="build-done"' + (full ? '' : ' disabled') + '>준비 완료</button>' +
+    '<p class="muted tiny" style="text-align:center;margin-top:8px">준비를 마치면 방장이 시작할 수 있어요.</p>';
+}
+
+/* ===================== 화면: 준비 완료 ===================== */
+function viewWaiting() {
+  var r = S.room, n = r.size * r.size, i, v, cls, cells = '';
+  var board = (r.me && r.me.board) || [];
+  for (i = 0; i < n; i++) {
+    v = board[i] === undefined ? '' : String(board[i]);
+    cells += '<div class="cell' + (v ? '' : ' empty') + '">' + esc(v) + '</div>';
+  }
+  return '' +
+    '<div class="card center"><div class="step">준비 완료</div><h2>빙고판을 만들었어요!</h2>' +
+    '<p class="muted mt6">방장이 시작하면 바로 게임이 열립니다. 이 화면은 2초마다 자동으로 새로 고침돼요.</p></div>' +
+    '<div class="card boardcard"><div class="board" data-mode="' + r.mode + '" style="--n:' + r.size + '">' + cells + '</div></div>' +
+    '<button class="btn ghost full" data-act="build-again">빙고판 다시 만들기</button>';
+}
+
+/* ===================== 화면: 게임 ===================== */
+function sortedPlayers(r) {
+  var list = r.players.slice();
+  list.sort(function (a, b) {
+    if (a.rank && b.rank) return a.rank - b.rank;
+    if (a.rank) return -1;
+    if (b.rank) return 1;
+    if (b.lines !== a.lines) return b.lines - a.lines;
+    return 0;
+  });
+  return list;
+}
+
+function viewScores(r) {
+  var list = sortedPlayers(r), out = '', i, p, medal = '', cls;
+  for (i = 0; i < list.length; i++) {
+    p = list[i];
+    medal = p.rank === 1 ? '🥇' : p.rank === 2 ? '🥈' : p.rank === 3 ? '🥉' : (p.hasBoard ? '·' : '💤');
+    cls = 'score';
+    if (p.name === S.me) cls += ' me';
+    if (p.isTurn) cls += ' turn';
+    if (p.rank) cls += ' win';
+    out += '<span class="' + cls + '"><span class="md">' + medal + '</span>' + esc(p.name) +
+      '<span class="ln">' + (p.rank ? p.rank + '등 ' : '') + p.lines + '/' + r.target + '</span></span>';
+  }
+  return '<div class="scores">' + out + '</div>';
+}
+
+function viewPlay() {
+  var r = S.room, me = r.me;
+  var n = r.size * r.size, i, v, cls, cells = '';
+  var calledMap = {}, ci;
+  for (ci = 0; ci < r.called.length; ci++) calledMap[String(r.called[ci])] = true;
+  var myTurn = !!(me && me.isTurn) && r.phase === 'playing';
+
+  for (i = 0; i < n; i++) {
+    v = me && me.board[i] !== undefined ? String(me.board[i]) : '';
+    cls = 'cell';
+    if (!v) cls += ' empty';
+    if (me && me.marks && me.marks[i]) cls += ' marked';
+    if (me && me.inLine && me.inLine[i]) cls += ' inline';
+    if (S.sel === i) cls += ' sel';
+    if (myTurn && v && !calledMap[v]) cls += ' callable';
+    cells += '<button class="' + cls + '" data-act="cell" data-i="' + i + '">' + esc(v) + '</button>';
+  }
+
+  var selItem = (me && S.sel >= 0 && me.board[S.sel]) ? String(me.board[S.sel]) : '';
+  var action = '';
+  if (myTurn) {
+    if (selItem && !calledMap[selItem]) {
+      action = '<button class="btn primary full" data-act="call-selected">‘' + esc(selItem) + '’ 부르기</button>';
+    } else if (selItem && calledMap[selItem]) {
+      action = '<div class="hint">이미 불린 ' + esc(selItem) + ' — 다른 칸을 골라 주세요.</div>';
+    } else {
+      action = '<div class="hint">내 판에서 부를 칸을 누르면 여기에 버튼이 생겨요.</div>';
+    }
+  } else {
+    action = '<div class="hint">' + esc(r.turnName || '다른 사람') + '님 차례를 기다리는 중…</div>';
+  }
+
+  var strip = '', shown = 0;
+  for (i = r.called.length - 1; i >= 0 && shown < 24; i--, shown++) {
+    strip += '<b class="' + (i === r.called.length - 1 ? 'fresh' : '') + '">' + esc(r.called[i]) + '</b>';
+  }
+  if (!strip) strip = '<span class="none">아직 부른 숫자가 없어요.</span>';
+
+  var hostRow = S.hostToken
+    ? '<div class="row mt"><button class="btn mini ghost grow" data-act="callboard">전체 호출판</button>' +
+      '<button class="btn mini danger" data-act="end">게임 끝내기</button></div>'
+    : '';
+
+  return '' +
+    '<div class="turnbar' + (myTurn ? ' mine' : '') + '">' +
+    '<div class="tico">' + (myTurn ? '🎤' : '⏳') + '</div>' +
+    '<div class="grow"><div class="turntitle">' + (myTurn ? '내 차례예요!' : esc(r.turnName || '잠시') + '님 차례') + '</div>' +
+    '<div class="turnsub">' + (myTurn ? '부를 칸을 골라 주세요' : '모두의 판에 함께 표시됩니다') + '</div></div>' +
+    '<div class="turnround">' + (r.round > 1 ? r.round + '판' : '') + '</div>' +
+    '</div>' +
+
+    viewScores(r) +
+    '<div class="card boardcard"><div class="board" data-mode="' + r.mode + '" style="--n:' + r.size + '">' + cells + '</div></div>' +
+    '<div class="actionbar">' + action + '</div>' +
+
+    '<div class="card tight"><div class="row between"><h3>지난 호출 <b style="color:#8ff2d0">' + r.called.length + '/' + r.poolSize + '</b></h3>' +
+    (S.hostToken ? '' : '<button class="btn mini ghost" data-act="callboard">전체 호출판</button>') + '</div>' +
+    '<div class="called mt6">' + strip + '</div>' + hostRow + '</div>';
+}
+
+/* ===================== 화면: 결과 ===================== */
+function viewResult() {
+  var r = S.room;
+  var all = sortedPlayers(r), list = [], i, p, medal, cls, out = '';
+  for (i = 0; i < all.length; i++) if (all[i].hasBoard) list.push(all[i]);
+  if (!list.length) list = all;
+  var winner = '';
+  for (i = 0; i < list.length; i++) {
+    p = list[i];
+    medal = p.rank === 1 ? '🥇' : p.rank === 2 ? '🥈' : p.rank === 3 ? '🥉' : (i + 1);
+    cls = 'li';
+    if (p.rank === 1) cls = 'first';
+    if (p.name === S.me) cls += ' mine';
+    out += '<li class="' + cls + '"><span class="rk">' + medal + '</span><span class="nm">' + esc(p.name) + '</span>' +
+      '<span class="ln">' + p.lines + '줄' + (p.rank ? ' · ' + p.rank + '등' : '') + '</span></li>';
+    if (p.rank === 1 && !winner) winner = p.name;
+  }
+  if (!winner && list.length) winner = list[0].name;
+
+  var hostBtn = S.hostToken
+    ? '<button class="btn primary full" data-act="again">한 판 더 (새 빙고판)</button>'
+    : '<div class="hint">방장이 새 판을 시작하면 자동으로 넘어갑니다.</div>';
+
+  return '' +
+    '<div class="card"><div class="result-hero"><div class="trophy">🏆</div>' +
+    '<h1>' + esc(winner) + ' 우승!</h1>' +
+    '<p class="muted mt6">' + r.round + '판 · ' + r.size + '×' + r.size + ' · 목표 ' + r.target + '줄</p></div>' +
+    '<ul class="ranklist">' + out + '</ul></div>' +
+    hostBtn;
+}
+
+/* ===================== 시트(모달) ===================== */
+function openSheet(kind) {
+  S.sheet = kind;
+  S.sheetSel = '';
+  renderSheet();
+}
+function closeSheet() {
+  S.sheet = '';
+  S.sheetSel = '';
+  $sheet.className = 'sheet hide';
+  $panel.innerHTML = '';
+  S.html = '';
+  render();
+}
+
+function renderSheet() {
+  if (!S.sheet) { $sheet.className = 'sheet hide'; $panel.innerHTML = ''; return; }
+  var html = '';
+  if (S.sheet === 'settings') html = sheetSettings();
+  else if (S.sheet === 'names') html = sheetNames();
+  else if (S.sheet === 'callboard') html = sheetCallboard();
+  else if (S.sheet === 'add') html = sheetAdd();
+  $panel.innerHTML = html;
+  $sheet.className = 'sheet';
+}
+
+function sheetSettings() {
+  var cur = S.api || '';
+  return '<div class="grab"></div><div class="sheethead"><h2>연결 설정</h2>' +
+    '<button class="btn mini ghost" data-act="close-sheet">닫기</button></div>' +
+    '<p class="muted tiny">비워 두면 이 브라우저 안에서만 도는 <b>로컬 모드</b>입니다. ' +
+    'Apps Script 웹 앱 주소를 넣으면 여러 휴대폰이 같은 방을 함께 봅니다.</p>' +
+    '<input class="input mt" id="apiBox" value="' + esc(cur) + '" placeholder="https://script.google.com/macros/s/AKfy…/exec" autocomplete="off" spellcheck="false">' +
+    '<div class="row mt"><button class="btn primary grow" data-act="api-save">저장</button>' +
+    '<button class="btn ghost" data-act="api-clear">로컬로</button></div>' +
+    '<p class="muted tiny mt">※ 주소를 바꾸면 이미 만든 방은 보이지 않습니다(방은 만든 쪽 저장소에 있음).</p>';
+}
+
+function sheetNames() {
+  var r = S.room, out = '', i, p;
+  for (i = 0; i < r.players.length; i++) {
+    p = r.players[i];
+    out += '<button class="chip sm" style="width:100%;justify-content:space-between" data-act="choose-name" data-v="' + esc(p.name) + '">' +
+      '<span>' + esc(p.name) + '</span><span class="muted tiny">' + statusOf(p).txt + '</span></button>';
+  }
+  return '<div class="grab"></div><div class="sheethead"><h2>내 이름 고르기</h2>' +
+    '<button class="btn mini ghost" data-act="close-sheet">닫기</button></div>' +
+    '<p class="muted tiny">방장이 등록한 이름 중 <b>내 이름</b>을 누르세요.</p>' +
+    '<div class="mt" style="display:grid;gap:7px;max-height:52vh;overflow:auto">' + out + '</div>';
+}
+
+function sheetAdd() {
+  return '<div class="grab"></div><div class="sheethead"><h2>참가자 이름 추가</h2>' +
+    '<button class="btn mini ghost" data-act="close-sheet">닫기</button></div>' +
+    '<input class="input" id="addNameBox" placeholder="이름" maxlength="20" autocomplete="off">' +
+    '<button class="btn primary full mt" data-act="add-name-ok">추가</button>';
+}
+
+function sheetCallboard() {
+  var r = S.room, me = r.me;
+  var calledMap = {}, i, v, out = '', pool = E_pool_(r);
+  for (i = 0; i < r.called.length; i++) calledMap[String(r.called[i])] = true;
+  var myMap = {};
+  if (me && me.board) for (i = 0; i < me.board.length; i++) if (me.board[i]) myMap[String(me.board[i])] = true;
+  var canCall = (me && me.isTurn) || !!S.hostToken;
+  for (i = 0; i < pool.length; i++) {
+    v = pool[i];
+    var cls = '';
+    if (calledMap[v]) cls = 'done';
+    else if (S.sheetSel === v) cls = 'sel';
+    else if (myMap[v]) cls = 'mine';
+    out += '<button class="' + cls + '"' + (calledMap[v] || !canCall ? ' disabled' : '') +
+      ' data-act="sheet-pick" data-v="' + esc(v) + '">' + esc(v) + '</button>';
+  }
+  var sel = S.sheetSel;
+  return '<div class="grab"></div><div class="sheethead"><h2>전체 호출판 <span class="muted tiny">' + r.called.length + '/' + pool.length + '</span></h2>' +
+    '<button class="btn mini ghost" data-act="close-sheet">닫기</button></div>' +
+    '<p class="muted tiny">보라색 테두리 = 내 판에 있는 숫자 · 취소선 = 이미 부름' +
+    (canCall ? '' : ' · 지금은 볼 수만 있어요') + '</p>' +
+    '<div class="callgrid mt">' + out + '</div>' +
+    (canCall ? '<button class="btn primary full" data-act="sheet-call"' + (sel ? '' : ' disabled') + '>' +
+      (sel ? '‘' + esc(sel) + '’ 부르기' : '부를 숫자를 고르세요') + '</button>' : '');
+}
+
+/* ===================== 동작 ===================== */
+function handleAct(act, el, ev) {
+  var r = S.room;
+
+  if (act === 'go-home') {
+    S.view = '';
+    S.roomId = '';
+    S.room = null;
+    S.me = '';
+    S.hostToken = '';
+    S.error = '';
+    S.draft = null;
+    stopPoll();
+    try { history.replaceState(null, '', location.pathname); } catch (e) { }
+    closeSheetIfAny();
+    render();
+    return;
+  }
+  if (act === 'go-create') { S.view = 'create'; S.draft = null; S.html = ''; draftInit(); render(); return; }
+  if (act === 'back-create') { S.view = 'create'; render(); return; }
+  if (act === 'open-room') { openRoom(el.getAttribute('data-id')); return; }
+  if (act === 'join-code') {
+    var box = $('joinCode');
+    var code = box ? String(box.value || '').trim().toUpperCase() : '';
+    if (code.length < 4) { toast('방 코드를 넣어 주세요.'); return; }
+    openRoom(code);
+    return;
+  }
+  if (act === 'settings') { openSheet('settings'); return; }
+  if (act === 'close-sheet') { closeSheet(); return; }
+  if (act === 'api-save') {
+    var v = String(($('apiBox') && $('apiBox').value) || '').trim();
+    if (v && !/^https?:\/\//i.test(v)) { toast('http로 시작하는 주소를 넣어 주세요.'); return; }
+    S.api = v;
+    lsSet(LS.api, v);
+    updateChrome();
+    closeSheet();
+    toast(v ? '서버 주소를 저장했어요.' : '로컬 모드로 바꿨어요.');
+    refresh();
+    return;
+  }
+  if (act === 'api-clear') {
+    S.api = '';
+    lsDel(LS.api);
+    updateChrome();
+    closeSheet();
+    toast('로컬 모드로 바꿨어요.');
+    return;
+  }
+
+  /* --- 방 만들기 폼 --- */
+  if (act === 'add-name') {
+    if (S.draft.players.length >= 40) { toast('40명까지 됩니다.'); return; }
+    S.draft.players.push('');
+    S.html = '';
+    render();
+    setTimeout(function () {
+      var rows = document.querySelectorAll('[data-field="p-name"]');
+      var last = rows[rows.length - 1];
+      if (last) last.focus();
+    }, 60);
+    return;
+  }
+  if (act === 'del-name') {
+    var di = Number(el.getAttribute('data-i'));
+    if (S.draft.players.length <= 2) return;
+    S.draft.players.splice(di, 1);
+    S.html = '';
+    render();
+    return;
+  }
+  if (act === 'set-size') {
+    S.draft.size = Number(el.getAttribute('data-v'));
+    if (Number(S.draft.maxNum) && Number(S.draft.maxNum) < S.draft.size * S.draft.size) S.draft.maxNum = '';
+    S.html = '';
+    render();
+    updateCreateHints();
+    return;
+  }
+  if (act === 'set-target') { S.draft.target = Number(el.getAttribute('data-v')); S.html = ''; render(); return; }
+  if (act === 'set-mode') { S.draft.mode = el.getAttribute('data-v'); S.html = ''; render(); updateCreateHints(); return; }
+  if (act === 'create') { createRoom(); return; }
+
+  /* --- 방 --- */
+  if (act === 'copy') { copyLink(); return; }
+  if (act === 'share') { shareLink(); return; }
+  if (act === 'pick-name') {
+    if (!S.room || S.room.phase !== 'lobby') { toast('지금은 참여할 수 없어요.'); return; }
+    openSheet('names');
+    return;
+  }
+  if (act === 'choose-name') {
+    var nm = el.getAttribute('data-v');
+    S.me = nm;
+    lsSet(LS.me + S.roomId, nm);
+    S.build = null;
+    S.rev = -1;            /* rev 를 무효화해 다음 get 이 반드시 전체 상태를 가져 오게 */
+    S.html = '';
+    closeSheetIfAny();
+    refresh();
+    toast(nm + '님으로 참여했어요.');
+    return;
+  }
+  if (act === 'start') {
+    if (S.busy) return;
+    api('start', { hostToken: S.hostToken }).then(function (v) {
+      if (!v) return;
+      S.html = '';
+      applyRoom(v);
+      toast('게임을 시작합니다!');
+    });
+    return;
+  }
+  if (act === 'end') {
+    if (!confirm('지금 게임을 끝낼까요? 순위가 확정됩니다.')) return;
+    api('end', { hostToken: S.hostToken }).then(function (v) { if (!v) return; S.html = ''; applyRoom(v); });
+    return;
+  }
+  if (act === 'again') {
+    if (!confirm('같은 인원으로 새 빙고판을 만들어 한 판 더 할까요?')) return;
+    api('again', { hostToken: S.hostToken }).then(function (v) {
+      if (!v) return;
+      S.html = '';
+      applyRoom(v);
+      toast('새 판을 시작합니다!');
+    });
+    return;
+  }
+  if (act === 'toggle-auto') {
+    api('autoStart', { hostToken: S.hostToken, autoStart: !!el.checked }).then(function (v) { if (!v) return; S.html = ''; applyRoom(v); });
+    return;
+  }
+  if (act === 'host-add') { openSheet('add'); return; }
+  if (act === 'add-name-ok') {
+    var nm2 = String(($('addNameBox') && $('addNameBox').value) || '').trim();
+    if (!nm2) { toast('이름을 넣어 주세요.'); return; }
+    api('addPlayer', { hostToken: S.hostToken, name: nm2 }).then(function (v) {
+      if (!v) return;
+      closeSheetIfAny();
+      S.html = '';
+      applyRoom(v);
+      toast(nm2 + '님을 추가했어요.');
+    });
+    return;
+  }
+
+  /* --- 빙고판 만들기 --- */
+  if (act === 'bcell') {
+    var bi = Number(el.getAttribute('data-i'));
+    if (!S.build) return;
+    var cur = String(S.build.board[bi] || '');
+    if (cur) { S.build.board[bi] = ''; S.build.sel = bi; }
+    else { S.build.sel = bi; }
+    S.html = '';
+    render();
+    return;
+  }
+  if (act === 'tray') {
+    var tv = el.getAttribute('data-v');
+    if (!S.build) return;
+    var idx = -1, j;
+    if (S.build.sel >= 0 && !S.build.board[S.build.sel]) idx = S.build.sel;
+    if (idx < 0) {
+      for (j = 0; j < S.build.board.length; j++) if (!S.build.board[j]) { idx = j; break; }
+    }
+    if (idx < 0) { toast('빈 칸이 없어요.'); return; }
+    S.build.board[idx] = tv;
+    S.build.sel = -1;
+    S.html = '';
+    render();
+    return;
+  }
+  if (act === 'build-auto') {
+    if (!S.build) return;
+    S.build.board = E_autoBoard_(S.room);
+    S.build.sel = -1;
+    S.html = '';
+    render();
+    vibrate(15);
+    return;
+  }
+  if (act === 'build-shuffle') {
+    if (!S.build) return;
+    S.build.board = E_autoBoard_(S.room);
+    S.build.sel = -1;
+    S.html = '';
+    render();
+    return;
+  }
+  if (act === 'build-clear') {
+    if (!S.build) return;
+    var n = S.room.size * S.room.size;
+    S.build.board = [];
+    for (var q = 0; q < n; q++) S.build.board.push('');
+    S.build.sel = -1;
+    S.html = '';
+    render();
+    return;
+  }
+  if (act === 'build-done') {
+    if (!S.build) return;
+    if (S.build.board.join('').length === 0) return;
+    if (!E_validBoard_(S.room, S.build.board)) { toast('칸을 모두 채워 주세요.'); return; }
+    S.busy = true;
+    api('saveBoard', { name: S.me, board: S.build.board, ready: true }).then(function (v) {
+      S.busy = false;
+      S.build = null;
+      S.html = '';
+      applyRoom(v);
+      vibrate(25);
+      toast('준비 완료!');
+    }).catch(function (e) { S.busy = false; toast(errText(e)); });
+    return;
+  }
+  if (act === 'build-again') {
+    S.busy = true;
+    api('saveBoard', { name: S.me, board: (S.room.me && S.room.me.board) || [], ready: false }).then(function (v) {
+      S.busy = false;
+      S.build = null;
+      S.html = '';
+      applyRoom(v);
+    }).catch(function (e) { S.busy = false; toast(errText(e)); });
+    return;
+  }
+
+  /* --- 게임 --- */
+  if (act === 'cell') {
+    var ci = Number(el.getAttribute('data-i'));
+    if (!S.room || !S.room.me) return;
+    var it = S.room.me.board[ci] === undefined ? '' : String(S.room.me.board[ci]);
+    if (!it) return;
+    if (!S.room.me.isTurn) { toast(S.room.turnName ? S.room.turnName + '님 차례예요.' : '지금은 부를 수 없어요.'); return; }
+    S.sel = (S.sel === ci) ? -1 : ci;
+    S.html = '';
+    render();
+    vibrate(10);
+    return;
+  }
+  if (act === 'call-selected') {
+    if (!S.room || !S.room.me || S.sel < 0) return;
+    var it2 = String(S.room.me.board[S.sel] || '');
+    if (!it2) return;
+    doCall(it2);
+    return;
+  }
+  if (act === 'callboard') { openSheet('callboard'); return; }
+  if (act === 'sheet-pick') {
+    S.sheetSel = el.getAttribute('data-v');
+    renderSheet();
+    return;
+  }
+  if (act === 'sheet-call') {
+    if (!S.sheetSel) { toast('부를 숫자를 고르세요.'); return; }
+    doCall(S.sheetSel);
+    return;
+  }
+}
+
+function closeSheetIfAny() {
+  S.sheet = '';
+  S.sheetSel = '';
+  $sheet.className = 'sheet hide';
+  $panel.innerHTML = '';
+}
+
+function api(action, payload) {
+  var p = E_merge_({ room: S.roomId, as: S.me }, payload || {});
+  return callApi(action, p).then(function (v) {
+    if (v && v.unverified) { setTimeout(function () { refresh(); }, 400); return null; }
+    return v;
+  }).catch(function (e) {
+    toast(errText(e));
+    setTimeout(function () { refresh(); }, 300);
+    return null;
+  });
+}
+
+function doCall(item) {
+  if (S.busy) return;
+  S.busy = true;
+  var payload = { name: S.me, item: String(item) };
+  if (S.hostToken) payload.hostToken = S.hostToken;
+  callApi('call', E_merge_({ room: S.roomId, as: S.me }, payload)).then(function (v) {
+    S.busy = false;
+    S.sel = -1;
+    S.sheetSel = '';
+    closeSheetIfAny();
+    S.html = '';
+    if (v && !v.unchanged && !v.unverified) applyRoom(v); else refresh();
+    vibrate(35);
+  }).catch(function (e) {
+    S.busy = false;
+    toast(errText(e));
+    refresh();
+  });
+}
+
+function createRoom() {
+  var d = S.draft;
+  var err = draftError();
+  if (err) { toast(err); return; }
+  var cells = d.size * d.size;
+  var payload = {
+    id: E_roomId_(),
+    name: (d.name || '').trim() || '빙고 방',
+    players: E_names_(d.players),
+    size: d.size,
+    target: d.target,
+    mode: d.mode,
+    maxNum: d.mode === 'number' ? (Number(d.maxNum) || cells) : cells,
+    words: d.mode === 'word' ? E_names_(d.words) : [],
+    autoStart: d.autoStart !== false,
+    as: ''
+  };
+  S.busy = true;
+  callApi('create', payload).then(function (res) {
+    S.busy = false;
+    S.roomId = String(res.roomId || '').toUpperCase();
+    S.hostToken = res.hostToken || '';
+    lsSet(LS.host + S.roomId, S.hostToken);
+    lsDel(LS.me + S.roomId);
+    S.me = '';
+    S.rev = 0;
+    S.room = res.room || null;
+    S.draft = null;
+    S.view = '';
+    S.html = '';
+    addRecent(S.roomId, payload.name);
+    try { history.replaceState(null, '', linkFor(S.roomId)); } catch (e) { }
+    startPoll();
+    render();
+    toast('방을 만들었어요. 링크를 참가자에게 보내 주세요!');
+  }).catch(function (e) {
+    S.busy = false;
+    toast(errText(e));
+  });
+}
+
+function openRoom(id) {
+  var code = String(id || '').trim().toUpperCase();
+  if (!code) return;
+  S.roomId = code;
+  S.me = lsGet(LS.me + code, '');
+  S.hostToken = lsGet(LS.host + code, '');
+  S.room = null;
+  S.rev = 0;
+  S.error = '';
+  S.build = null;
+  S.view = '';
+  S.html = '';
+  try { history.replaceState(null, '', linkFor(code)); } catch (e) { }
+  startPoll();
+  poll(true);
+  render();
+}
+
+function copyLink() {
+  var url = linkFor(S.roomId);
+  var done = function () { toast('초대 링크를 복사했어요.'); vibrate(15); };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(done).catch(function () { fallbackCopy(url); done(); });
+  } else {
+    fallbackCopy(url);
+    done();
+  }
+}
+
+function fallbackCopy(text) {
+  try {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+  } catch (e) { toast('복사하지 못했어요. 주소창의 링크를 보내 주세요.'); }
+}
+
+function shareLink() {
+  var url = linkFor(S.roomId);
+  var r = S.room;
+  if (navigator.share) {
+    navigator.share({ title: '멀티 빙고', text: (r ? r.name : '빙고 방') + ' 초대', url: url }).catch(function () { });
+  } else {
+    copyLink();
+  }
+}
+
+/* ===================== 시작 ===================== */
+function boot() {
+  S.api = String(lsGet(LS.api, '') || '').trim();
+
+  var params = {};
+  try {
+    var usp = new URLSearchParams(location.search || '');
+    usp.forEach(function (v, k) { params[k] = v; });
+  } catch (e) { }
+
+  if (params.api) {
+    S.api = String(params.api).trim();
+    lsSet(LS.api, S.api);
+  }
+  if (params.r) {
+    var asParam = String(params.as || params.who || '').trim();
+    S.roomId = String(params.r).toUpperCase();
+    S.me = asParam || lsGet(LS.me + S.roomId, '');
+    S.hostToken = lsGet(LS.host + S.roomId, '');
+    if (asParam) lsSet(LS.me + S.roomId, asParam);
+    startPoll();
+    poll(true);
+  }
+  render();
+
+  document.addEventListener('click', function (e) {
+    var t = e.target && e.target.closest ? e.target.closest('[data-act]') : null;
+    if (t) { handleAct(t.getAttribute('data-act'), t, e); return; }
+    if (e.target === $sheet) closeSheet();
+  });
+
+  document.addEventListener('input', function (e) {
+    var f = e.target;
+    if (!f || !f.getAttribute) return;
+    var field = f.getAttribute('data-field');
+    if (!field || !S.draft) return;
+    if (field === 'p-name') S.draft.players[Number(f.getAttribute('data-i'))] = f.value;
+    else if (field === 'maxNum') S.draft.maxNum = f.value;
+    else if (field === 'words') S.draft.words = f.value;
+    else if (field === 'rname') S.draft.name = f.value;
+    else if (field === 'autoStart') S.draft.autoStart = !!f.checked;
+    updateCreateHints();
+  });
+
+  document.addEventListener('change', function (e) {
+    var f = e.target;
+    if (!f || !f.getAttribute) return;
+    var field = f.getAttribute('data-field');
+    if (field === 'autoStart' && S.draft) S.draft.autoStart = !!f.checked;
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter') return;
+    var id = e.target && e.target.id;
+    if (id === 'joinCode') { e.preventDefault(); var b = document.querySelector('[data-act="join-code"]'); if (b) b.click(); }
+    else if (id === 'addNameBox') { e.preventDefault(); var b2 = document.querySelector('[data-act="add-name-ok"]'); if (b2) b2.click(); }
+  });
+
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) poll(true); });
+
+  window.addEventListener('storage', function (e) {
+    if (!e || !e.key || !S.roomId) return;
+    if (e.key === Local.key(S.roomId)) poll(true);
+  });
+}
+
+boot();
+})();
+</script>
+</body>
+</html>
