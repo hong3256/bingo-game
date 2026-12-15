@@ -1189,7 +1189,7 @@ function bgmToggle() {
   bgmPaint();
   if (BGM.muted) {
     try { BGM.el.pause(); } catch (e) { }
-    toast('배경음악을 꺼어요.');
+    toast('배경음악을 껐어요.');
   } else {
     bgmPlay();
     toast('배경음악을 켰어요.');
