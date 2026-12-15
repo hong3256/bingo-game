@@ -219,6 +219,7 @@ textarea.input{resize:vertical;line-height:1.5;min-height:92px}
   <header class="top">
     <div class="brand"><span class="logo">🎯</span><span>멀티 빙고</span></div>
     <div class="row" style="gap:6px">
+      <button class="pill" id="bgmBtn" data-act="bgm-toggle" title="배경음악 켜기/끄기" aria-label="배경음악 켜기/끄기">🎵</button>
       <button class="pill" id="netBtn" data-act="settings"><span class="dot"></span><span id="netTxt">로컬</span></button>
     </div>
   </header>
@@ -227,6 +228,7 @@ textarea.input{resize:vertical;line-height:1.5;min-height:92px}
 </div>
 <div class="sheet hide" id="sheet"><div class="sheetpanel" id="sheetPanel"></div></div>
 <div class="toast" id="toast"></div>
+<audio id="bgmAudio" src="bgm.mp3" loop preload="auto"></audio>
 <script>
 (function () {
 'use strict';
@@ -808,7 +810,8 @@ var LS = {
   me: 'bingo.me.',
   host: 'bingo.host.',
   recent: 'bingo.recent',
-  log: 'bingo.log'
+  log: 'bingo.log',
+  bgm: 'bingo.bgm.muted'
 };
 
 function lsGet(k, d) { try { var v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }
@@ -1147,6 +1150,50 @@ function render() {
     if (v === 'create') updateCreateHints();
   }
   updateChrome();
+}
+
+/* ===================== 배경음악 ===================== */
+var BGM = { el: null, muted: false, vol: 0.28 };
+
+function bgmInit() {
+  BGM.muted = lsGet(LS.bgm, '') === '1';
+  BGM.el = document.getElementById('bgmAudio');
+  if (BGM.el) {
+    try { BGM.el.volume = BGM.vol; } catch (e) { }
+  }
+  bgmPaint();
+}
+
+function bgmPaint() {
+  var b = document.getElementById('bgmBtn');
+  if (!b) return;
+  b.textContent = BGM.muted ? '🔇' : '🎵';
+  b.title = BGM.muted ? '배경음악 켜기' : '배경음악 끄기';
+  b.setAttribute('aria-label', b.title);
+  b.className = 'pill' + (BGM.muted ? '' : ' on');
+}
+
+/* 자동재생이 막히면 조용히 넘어가고, 첫 터치/클릭에서 다시 시도한다. */
+function bgmPlay() {
+  if (!BGM.el || BGM.muted) return;
+  if (!BGM.el.paused) return;
+  try {
+    var p = BGM.el.play();
+    if (p && p.catch) p.catch(function () { });
+  } catch (e) { }
+}
+
+function bgmToggle() {
+  BGM.muted = !BGM.muted;
+  lsSet(LS.bgm, BGM.muted ? '1' : '');
+  bgmPaint();
+  if (BGM.muted) {
+    try { BGM.el.pause(); } catch (e) { }
+    toast('배경음악을 꺼어요.');
+  } else {
+    bgmPlay();
+    toast('배경음악을 켰어요.');
+  }
 }
 
 function updateChrome() {
@@ -1683,6 +1730,7 @@ function handleAct(act, el, ev) {
     return;
   }
   if (act === 'settings') { openSheet('settings'); return; }
+  if (act === 'bgm-toggle') { bgmToggle(); return; }
   if (act === 'close-sheet') { closeSheet(); return; }
   if (act === 'api-save') {
     var v = String(($('apiBox') && $('apiBox').value) || '').trim();
@@ -2077,12 +2125,18 @@ function boot() {
     poll(true);
   }
   render();
+  bgmInit();
+  bgmPlay();   /* 데스크톱은 바로 재생, 모바일은 아래 첫 터치에서 재생 */
 
   document.addEventListener('click', function (e) {
     var t = e.target && e.target.closest ? e.target.closest('[data-act]') : null;
-    if (t) { handleAct(t.getAttribute('data-act'), t, e); return; }
+    var act = t ? t.getAttribute('data-act') : '';
+    if (act !== 'bgm-toggle') bgmPlay();
+    if (t) { handleAct(act, t, e); return; }
     if (e.target === $sheet) closeSheet();
   });
+  document.addEventListener('touchstart', function () { bgmPlay(); }, { passive: true });
+  document.addEventListener('keydown', function () { bgmPlay(); });
 
   document.addEventListener('input', function (e) {
     var f = e.target;
