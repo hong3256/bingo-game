@@ -244,6 +244,15 @@ textarea.input{resize:vertical;line-height:1.5;min-height:92px}
 var E_SIZES = [3, 4, 5, 6, 7, 8];
 var E_ID_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
+/* 숫자 모드 기본 최대 숫자: 판 칸 수의 2배.
+   판에 들어가는 숫자보다 범위가 넓어야 사람마다 안 쓰는 숫자가 생겨
+   판이 서로 달라지고 더 재밌다. */
+function E_maxNum_(size) {
+  var n = Math.floor(Number(size) || 5);
+  if (n < 1) n = 5;
+  return n * n * 2;
+}
+
 function E_now_() { return Date.now(); }
 
 function E_str_(v) { return v === undefined || v === null ? '' : String(v); }
@@ -297,7 +306,7 @@ function E_pool_(room) {
     for (i = 0; i < w.length; i++) out.push(E_str_(w[i]));
     return out;
   }
-  n = Math.floor(Number(room.maxNum) || (Number(room.size) || 5) * (Number(room.size) || 5));
+  n = Math.floor(Number(room.maxNum) || E_maxNum_(room.size));
   for (i = 1; i <= n; i++) out.push(String(i));
   return out;
 }
@@ -568,7 +577,7 @@ function E_create_(opts) {
   if (target < 1) target = 1;
   if (target > 5) target = 5;
   var mode = o.mode === 'word' ? 'word' : 'number';
-  var maxNum = Math.floor(Number(o.maxNum) || cells);
+  var maxNum = Math.floor(Number(o.maxNum) || E_maxNum_(size));
   if (maxNum > 999) maxNum = 999;
   if (maxNum < cells) throw new Error('최대 숫자는 판 칸 수(' + cells + ') 이상이어야 합니다.');
   var names = E_names_(o.players);
@@ -780,7 +789,7 @@ function E_view_(room, asName) {
     size: size,
     target: Number(room.target) || 1,
     mode: room.mode,
-    maxNum: Number(room.maxNum) || (size * size),
+    maxNum: Number(room.maxNum) || E_maxNum_(size),
     words: room.words || [],
     poolSize: E_pool_(room).length,
     phase: room.phase,
@@ -1255,9 +1264,30 @@ function draftInit() {
     target: 1,
     mode: 'number',
     maxNum: '',
+    maxMode: 'double',
     words: '',
     autoStart: true
   };
+}
+
+/* 숫자 범위: 판 칸 수의 몇 배로 할지 (exact 1배 / double 2배 / triple 3배 / custom 직접 입력) */
+function draftMult(mode) {
+  if (mode === 'exact') return 1;
+  if (mode === 'triple') return 3;
+  return 2;
+}
+
+function draftMax() {
+  var d = S.draft;
+  if (!d) return 0;
+  var cells = d.size * d.size, v;
+  if (d.maxMode === 'custom') {
+    v = Math.floor(Number(d.maxNum) || 0);
+    if (v < 1) return cells;
+    return v > 999 ? 999 : v;
+  }
+  v = cells * draftMult(d.maxMode);
+  return v > 999 ? 999 : v;
 }
 
 function viewCreate() {
@@ -1288,9 +1318,21 @@ function viewCreate() {
     : '';
 
   var numNote = d.mode === 'number'
-    ? '<div class="mt"><label class="muted tiny" style="font-weight:800;display:block;margin-bottom:6px">최대 숫자 <span id="maxHint"></span></label>' +
-      '<input class="input" id="maxNumBox" data-field="maxNum" inputmode="numeric" value="' + esc(d.maxNum) + '" placeholder="비우면 1 ~ ' + cells + '">' +
-      '<p class="muted tiny mt6">판 크기보다 크게 잡으면 1~최대 숫자 중에서 골라 채웁니다.</p></div>'
+    ? (function () {
+      var defs = [['exact', '딱 맞게'], ['double', '2배 (추천)'], ['triple', '3배']];
+      var chips = '', k, mv, mn;
+      for (k = 0; k < defs.length; k++) {
+        mv = defs[k][0];
+        mn = cells * draftMult(mv);
+        if (mn > 999) mn = 999;
+        chips += '<button class="chip' + (d.maxMode === mv ? ' on' : '') + '" data-act="set-max" data-v="' + mv + '">' +
+          defs[k][1] + ' ' + mn + '</button>';
+      }
+      return '<div class="mt"><label class="muted tiny" style="font-weight:800;display:block;margin-bottom:6px">최대 숫자 <span id="maxHint"></span></label>' +
+        '<div class="chips" id="maxChips">' + chips + '</div>' +
+        '<input class="input mt6" id="maxNumBox" data-field="maxNum" inputmode="numeric" value="' + esc(String(draftMax())) + '" placeholder="직접 입력 (1 ~ 999)" aria-label="최대 숫자 직접 입력">' +
+        '<p class="muted tiny mt6">판 칸은 ' + cells + '개. 범위를 넓히면 <b>내 판에 없는 숫자</b>가 생겨 판마다 달라지고, 더 재밌어요. 위 칸에 숫자를 직접 써도 됩니다.</p></div>';
+    })()
     : '';
 
   return '' +
@@ -1328,7 +1370,7 @@ function draftError() {
     var ws = E_names_(d.words);
     if (ws.length < d.size * d.size) return '단어를 ' + (d.size * d.size) + '개 이상 넣어 주세요 (지금 ' + ws.length + '개).';
   } else {
-    var mx = Number(d.maxNum) || d.size * d.size;
+    var mx = draftMax();
     if (mx < d.size * d.size) return '최대 숫자는 ' + (d.size * d.size) + ' 이상이어야 합니다.';
   }
   return '';
@@ -1350,10 +1392,16 @@ function updateCreateHints() {
   }
   var mh = $('maxHint');
   if (mh) {
-    var cells = d.size * d.size;
-    var mx = Number(d.maxNum) || cells;
-    mh.textContent = mx >= cells ? '1 ~ ' + mx + ' (판에 ' + cells + '칸)' : '최소 ' + cells + ' 이상';
-    mh.style.color = mx >= cells ? '#7ee8c4' : '#ffb9ae';
+    var mcells = d.size * d.size;
+    var mx2 = draftMax();
+    mh.textContent = mx2 >= mcells
+      ? '1 ~ ' + mx2 + ' · 판에 없는 숫자 ' + (mx2 - mcells) + '개'
+      : '최소 ' + mcells + ' 이상';
+    mh.style.color = mx2 >= mcells ? '#7ee8c4' : '#ffb9ae';
+  }
+  var mchips = document.querySelectorAll('[data-act="set-max"]');
+  for (var k = 0; k < mchips.length; k++) {
+    mchips[k].className = 'chip' + (mchips[k].getAttribute('data-v') === d.maxMode ? ' on' : '');
   }
   var warn = $('createWarn');
   if (warn) warn.textContent = draftError();
@@ -1463,7 +1511,7 @@ function viewBuild() {
   var full = filled === n;
   var tray = full ? '' : '<div class="card"><div class="row between"><h3>숫자·단어 넣기</h3>' +
     '<button class="btn mini ghost" data-act="build-shuffle">🎲 자동으로</button></div>' +
-    '<p class="muted tiny mt6">빈 칸을 누르고 → 아래에서 숫자를 누르면 들어갑니다. 칸을 다시 누르면 빠집니다.</p>' +
+    '<p class="muted tiny mt6">빈 칸을 누르고 → 아래에서 숫자를 누르면 들어갑니다. 칸을 다시 누르면 빠집니다. 판에 안 쓰는 숫자도 섞여 있어요.</p>' +
     '<div class="chips mt" style="max-height:170px;overflow:auto;-webkit-overflow-scrolling:touch">' + buildTrayHtml() + '</div></div>';
 
   return '' +
@@ -1782,9 +1830,23 @@ function handleAct(act, el, ev) {
     render();
     return;
   }
+  if (act === 'set-max') {
+    var mmv = el.getAttribute('data-v');
+    S.draft.maxMode = mmv === 'exact' || mmv === 'triple' ? mmv : 'double';
+    S.draft.maxNum = '';
+    S.html = '';
+    render();
+    updateCreateHints();
+    return;
+  }
   if (act === 'set-size') {
     S.draft.size = Number(el.getAttribute('data-v'));
-    if (Number(S.draft.maxNum) && Number(S.draft.maxNum) < S.draft.size * S.draft.size) S.draft.maxNum = '';
+    /* 직접 입력한 숫자가 새 판에 너무 작아지면 추천값(2배)으로 돌린다.
+       배수로 고른 경우에는 새 판 크기에 맞춰 자동으로 따라간다. */
+    if (S.draft.maxMode === 'custom' && Number(S.draft.maxNum) < S.draft.size * S.draft.size) {
+      S.draft.maxMode = 'double';
+      S.draft.maxNum = '';
+    }
     S.html = '';
     render();
     updateCreateHints();
@@ -2020,7 +2082,7 @@ function createRoom() {
     size: d.size,
     target: d.target,
     mode: d.mode,
-    maxNum: d.mode === 'number' ? (Number(d.maxNum) || cells) : cells,
+    maxNum: d.mode === 'number' ? draftMax() : cells,
     words: d.mode === 'word' ? E_names_(d.words) : [],
     autoStart: d.autoStart !== false,
     as: ''
@@ -2144,7 +2206,11 @@ function boot() {
     var field = f.getAttribute('data-field');
     if (!field || !S.draft) return;
     if (field === 'p-name') S.draft.players[Number(f.getAttribute('data-i'))] = f.value;
-    else if (field === 'maxNum') S.draft.maxNum = f.value;
+    else if (field === 'maxNum') {
+      var mvv = String(f.value || '').replace(/[^0-9]/g, '');
+      if (!mvv) { S.draft.maxMode = 'double'; S.draft.maxNum = ''; }
+      else { S.draft.maxMode = 'custom'; S.draft.maxNum = mvv; }
+    }
     else if (field === 'words') S.draft.words = f.value;
     else if (field === 'rname') S.draft.name = f.value;
     else if (field === 'autoStart') S.draft.autoStart = !!f.checked;

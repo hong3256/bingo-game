@@ -34,6 +34,15 @@ var MAX_SERIALIZED = 45000;   /* 셀 한 칸에 들어갈 글자 수 여유분 *
 var E_SIZES = [3, 4, 5, 6, 7, 8];
 var E_ID_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
+/* 숫자 모드 기본 최대 숫자: 판 칸 수의 2배.
+   판에 들어가는 숫자보다 범위가 넓어야 사람마다 안 쓰는 숫자가 생겨
+   판이 서로 달라지고 더 재밌다. */
+function E_maxNum_(size) {
+  var n = Math.floor(Number(size) || 5);
+  if (n < 1) n = 5;
+  return n * n * 2;
+}
+
 function E_now_() { return Date.now(); }
 
 function E_str_(v) { return v === undefined || v === null ? '' : String(v); }
@@ -87,7 +96,7 @@ function E_pool_(room) {
     for (i = 0; i < w.length; i++) out.push(E_str_(w[i]));
     return out;
   }
-  n = Math.floor(Number(room.maxNum) || (Number(room.size) || 5) * (Number(room.size) || 5));
+  n = Math.floor(Number(room.maxNum) || E_maxNum_(room.size));
   for (i = 1; i <= n; i++) out.push(String(i));
   return out;
 }
@@ -358,7 +367,7 @@ function E_create_(opts) {
   if (target < 1) target = 1;
   if (target > 5) target = 5;
   var mode = o.mode === 'word' ? 'word' : 'number';
-  var maxNum = Math.floor(Number(o.maxNum) || cells);
+  var maxNum = Math.floor(Number(o.maxNum) || E_maxNum_(size));
   if (maxNum > 999) maxNum = 999;
   if (maxNum < cells) throw new Error('최대 숫자는 판 칸 수(' + cells + ') 이상이어야 합니다.');
   var names = E_names_(o.players);
@@ -570,7 +579,7 @@ function E_view_(room, asName) {
     size: size,
     target: Number(room.target) || 1,
     mode: room.mode,
-    maxNum: Number(room.maxNum) || (size * size),
+    maxNum: Number(room.maxNum) || E_maxNum_(size),
     words: room.words || [],
     poolSize: E_pool_(room).length,
     phase: room.phase,
