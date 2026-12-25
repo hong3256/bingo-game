@@ -142,10 +142,13 @@ textarea.input{resize:vertical;line-height:1.5;min-height:92px}
   background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.09)}
 .turnbar.mine{background:linear-gradient(120deg,rgba(75,227,176,.24),rgba(139,125,255,.20));
   border-color:rgba(75,227,176,.5);box-shadow:0 12px 32px rgba(75,227,176,.18)}
+.turnbar.done{background:linear-gradient(120deg,rgba(255,201,75,.22),rgba(139,125,255,.16));
+  border-color:rgba(255,201,75,.5)}
 .turnbar .tico{font-size:22px;flex:0 0 auto}
 .turntitle{font-size:16px;font-weight:900;letter-spacing:-.02em}
 .turnsub{font-size:12.5px;color:#a6b3d4;font-weight:700;margin-top:3px;line-height:1.35}
 .turnbar.mine .turnsub{color:#bdf7e3}
+.turnbar.done .turnsub{color:#ffe9a8}
 .turnround{font-size:11px;font-weight:900;color:#8d9abd;white-space:nowrap}
 
 .scores{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
@@ -167,6 +170,8 @@ textarea.input{resize:vertical;line-height:1.5;min-height:92px}
 
 .actionbar{margin:2px 0 12px}
 .hint{font-size:12.5px;color:#9daace;font-weight:700;text-align:center;padding:8px 4px;line-height:1.4}
+.donehint{font-size:13px;color:#ffe9a8;font-weight:800;text-align:center;padding:9px 6px;line-height:1.4;
+  background:rgba(255,201,75,.1);border:1px solid rgba(255,201,75,.28);border-radius:12px}
 
 .result-hero{text-align:center;padding:8px 0 14px}
 .result-hero .trophy{font-size:56px;line-height:1;filter:drop-shadow(0 12px 26px rgba(255,201,75,.45))}
@@ -406,11 +411,47 @@ function E_findIdx_(room, name) {
   return -1;
 }
 
-function E_nextTurn_(room, from) {
-  var act = E_activeIdx_(room), pos;
-  if (!act.length) { room.turn = -1; return; }
+/* from 다음에 차례가 돌아갈 '미완주(!rank)' 활성 참가자 인덱스.
+   완주한 참가자(rank > 0)는 차례에서 무조건 건너뛴다. 없으면 -1. */
+function E_nextUnranked_(room, from) {
+  var act = E_activeIdx_(room), left = E_unranked_(room), pos, i, idx;
+  if (!left.length) return -1;
   pos = act.indexOf(typeof from === 'number' ? from : room.turn);
-  room.turn = act[(pos + 1) % act.length];
+  for (i = 1; i <= act.length; i++) {
+    idx = act[(pos + i) % act.length];
+    if (left.indexOf(idx) >= 0) return idx;
+  }
+  return left[0];
+}
+
+function E_nextTurn_(room, from) {
+  room.turn = E_nextUnranked_(room, typeof from === 'number' ? from : room.turn);
+}
+
+/* 진행 중인데 room.turn 이 완주자/비활성 참가자를 가리키면 다음 미완주자로 바로잡는다.
+   (구버전 엔진에서 플레이하던 방도 이 함수로 스스로 고쳐진다) 바뀌었으면 true. */
+function E_fixTurn_(room) {
+  var left;
+  if (!room || room.phase !== 'playing') return false;
+  left = E_unranked_(room);
+  if (!left.length) {
+    if (room.turn !== -1) { room.turn = -1; return true; }
+    return false;
+  }
+  if (left.indexOf(room.turn) >= 0) return false;
+  room.turn = E_nextUnranked_(room, room.turn);
+  return true;
+}
+
+/* 화면에 보여 줄 차례 인덱스: 진행 중이고 미완주 활성 참가자에게만 차례가 있다.
+   room.turn 이 완주자를 가리키면 다음 미완주자로 간주한다. */
+function E_viewTurn_(room) {
+  var left;
+  if (!room || room.phase !== 'playing') return -1;
+  left = E_unranked_(room);
+  if (!left.length) return -1;
+  if (left.indexOf(room.turn) >= 0) return room.turn;
+  return E_nextUnranked_(room, room.turn);
 }
 
 function E_ranked_(room) {
@@ -577,9 +618,15 @@ function E_again_(room) {
   return room;
 }
 
-function E_call_(room, item, byName) {
-  var v = E_str_(item).trim(), pool, cm, act, i, p, info;
+function E_call_(room, item, byName, byHost) {
+  var v = E_str_(item).trim(), pool, cm, act, i, p, info, caller;
   if (room.phase !== 'playing') throw new Error('지금은 부를 수 없습니다.');
+  /* 이미 완주(rank > 0)한 참가자는 자기 차례로 부를 수 없다.
+     방장이 전체 호출판에서 대신 부르는 경우(byHost)만 예외로 둔다. */
+  caller = E_find_(room, E_str_(byName));
+  if (!byHost && caller && Number(caller.rank) > 0) {
+    throw new Error('이미 ' + Number(caller.rank) + '등으로 완주한 참가자는 부를 수 없습니다. 다른 분들의 차례를 기다려 주세요.');
+  }
   pool = E_pool_(room);
   if (pool.indexOf(v) < 0) throw new Error('이 방에 없는 숫자/단어입니다.');
   if (E_calledMap_(room)[v]) throw new Error('이미 부른 숫자/단어입니다.');
@@ -701,14 +748,22 @@ function E_act_(room, action, p, as) {
   if (action === 'call') {
     var who = E_str_(p.name);
     var isHost = E_host_(room, p);
+    var callerP = E_find_(room, who);
     if (room.phase !== 'playing') throw new Error('게임이 진행 중일 때만 부를 수 있습니다.');
+    /* 참가자 본인이 부를 때는 완주(rank > 0)한 사람을 거부한다.
+       방장(hostToken)이 전체 호출판에서 대신 부르는 것은 허용. */
+    if (!isHost && callerP && Number(callerP.rank) > 0) {
+      throw new Error('이미 ' + Number(callerP.rank) + '등으로 완주한 참가자는 부를 수 없습니다. 다른 분들의 차례를 기다려 주세요.');
+    }
+    /* 완주자에게 남아 있던 차례(구버전에서 넘어온 상태)를 다음 미완주자로 바로잡는다 */
+    E_fixTurn_(room);
     if (!isHost) {
-      if (!E_find_(room, who)) throw new Error('참가자를 찾을 수 없습니다.');
+      if (!callerP) throw new Error('참가자를 찾을 수 없습니다.');
       act = E_activeIdx_(room);
       if (room.turn !== E_findIdx_(room, who)) throw new Error('지금은 내 차례가 아닙니다.');
       if (act.indexOf(room.turn) < 0) throw new Error('지금은 부를 차례가 없습니다.');
     }
-    return E_call_(room, p.item, who || '방장') || room;
+    return E_call_(room, p.item, who || '방장', isHost) || room;
   }
 
   if (action === 'end') {
@@ -808,14 +863,15 @@ function E_meOnly_(room, asName) {
 /* 클라이언트로 보낼 화면용 상태 */
 function E_view_(room, asName) {
   var cm = E_calledMap_(room);
-  var players = [], me = null, i, p, info, has;
-  var turn = (room.phase === 'playing' && typeof room.turn === 'number') ? room.turn : -1;
+  var players = [], me = null, i, p, info, has, ranked;
+  var turn = E_viewTurn_(room);
   var size = room.size;
 
   for (i = 0; i < room.players.length; i++) {
     p = room.players[i];
     has = E_validBoard_(room, p.board);
     info = has ? E_lines_(p.board, size, cm) : { count: 0, marks: [], inLine: [] };
+    ranked = Number(p.rank) > 0;
     players.push({
       name: p.name,
       ready: !!p.ready,
@@ -823,7 +879,7 @@ function E_view_(room, asName) {
       lines: info.count,
       rank: Number(p.rank) || 0,
       lastPlace: !!p.lastPlace,
-      isTurn: turn === i
+      isTurn: turn === i && !ranked
     });
     if (p.name === E_str_(asName)) {
       me = {
@@ -835,8 +891,8 @@ function E_view_(room, asName) {
         board: p.board || [],
         marks: info.marks,
         inLine: info.inLine,
-        isTurn: turn === i,
-        canCall: room.phase === 'playing' && turn === i
+        isTurn: turn === i && !ranked,
+        canCall: room.phase === 'playing' && turn === i && !ranked
       };
     }
   }
@@ -1751,7 +1807,10 @@ function viewPlay() {
   var n = r.size * r.size, i, v, cls, cells = '';
   var calledMap = {}, ci;
   for (ci = 0; ci < r.called.length; ci++) calledMap[String(r.called[ci])] = true;
-  var myTurn = !!(me && me.isTurn) && r.phase === 'playing';
+  /* 이미 완주(rank > 0)한 참가자는 자기 차례도, 부르기 버튼도 절대 뜨지 않는다 */
+  var myRank = Number(me && me.rank) || 0;
+  var myMedal = myRank === 1 ? '🥇' : myRank === 2 ? '🥈' : myRank === 3 ? '🥉' : '🏅';
+  var myTurn = !!(me && me.isTurn) && r.phase === 'playing' && !(myRank > 0);
 
   for (i = 0; i < n; i++) {
     v = me && me.board[i] !== undefined ? String(me.board[i]) : '';
@@ -1766,7 +1825,9 @@ function viewPlay() {
 
   var selItem = (me && S.sel >= 0 && me.board[S.sel]) ? String(me.board[S.sel]) : '';
   var action = '';
-  if (myTurn) {
+  if (myRank > 0) {
+    action = '<div class="donehint">' + myMedal + ' ' + myRank + '등 완료! 다른 분들 기다리는 중…</div>';
+  } else if (myTurn) {
     if (selItem && !calledMap[selItem]) {
       action = '<button class="btn primary full" data-act="call-selected">‘' + esc(selItem) + '’ 부르기</button>';
     } else if (selItem && calledMap[selItem]) {
@@ -1789,11 +1850,22 @@ function viewPlay() {
       '<button class="btn mini danger" data-act="end">게임 끝내기</button></div>'
     : '';
 
+  var turnCls = '', turnIcon = '⏳', turnTitle = esc(r.turnName || '잠시') + '님 차례', turnSub = '모두의 판에 함께 표시됩니다';
+  if (myRank > 0) {
+    turnCls = ' done'; turnIcon = '🎉';
+    turnTitle = myMedal + ' ' + myRank + '등 완료!';
+    turnSub = '다른 분들 기다리는 중…';
+  } else if (myTurn) {
+    turnCls = ' mine'; turnIcon = '🎤';
+    turnTitle = '내 차례예요!';
+    turnSub = '부를 칸을 골라 주세요';
+  }
+
   return '' +
-    '<div class="turnbar' + (myTurn ? ' mine' : '') + '">' +
-    '<div class="tico">' + (myTurn ? '🎤' : '⏳') + '</div>' +
-    '<div class="grow"><div class="turntitle">' + (myTurn ? '내 차례예요!' : esc(r.turnName || '잠시') + '님 차례') + '</div>' +
-    '<div class="turnsub">' + (myTurn ? '부를 칸을 골라 주세요' : '모두의 판에 함께 표시됩니다') + '</div></div>' +
+    '<div class="turnbar' + turnCls + '">' +
+    '<div class="tico">' + turnIcon + '</div>' +
+    '<div class="grow"><div class="turntitle">' + turnTitle + '</div>' +
+    '<div class="turnsub">' + turnSub + '</div></div>' +
     '<div class="turnround">' + (r.round > 1 ? r.round + '판' : '') + '</div>' +
     '</div>' +
 
@@ -2237,6 +2309,8 @@ function handleAct(act, el, ev) {
     if (!S.room || !S.room.me) return;
     var it = S.room.me.board[ci] === undefined ? '' : String(S.room.me.board[ci]);
     if (!it) return;
+    var myRk = Number(S.room.me.rank) || 0;
+    if (myRk > 0) { toast('이미 ' + myRk + '등으로 완주했어요. 다른 분들 기다리는 중…'); return; }
     if (!S.room.me.isTurn) { toast(S.room.turnName ? S.room.turnName + '님 차례예요.' : '지금은 부를 수 없어요.'); return; }
     S.sel = (S.sel === ci) ? -1 : ci;
     S.html = '';
@@ -2285,6 +2359,11 @@ function api(action, payload) {
 
 function doCall(item) {
   if (S.busy) return;
+  /* 이미 완주(rank > 0)한 참가자는 호출 요청을 보내지 않는다. (방장 대리 호출은 예외) */
+  if (!S.hostToken && S.room && S.room.me && Number(S.room.me.rank) > 0) {
+    toast('이미 ' + Number(S.room.me.rank) + '등으로 완주했어요. 다른 분들 기다리는 중…');
+    return;
+  }
   S.busy = true;
   var payload = { name: S.me, item: String(item) };
   if (S.hostToken) payload.hostToken = S.hostToken;

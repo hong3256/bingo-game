@@ -196,11 +196,47 @@ function E_findIdx_(room, name) {
   return -1;
 }
 
-function E_nextTurn_(room, from) {
-  var act = E_activeIdx_(room), pos;
-  if (!act.length) { room.turn = -1; return; }
+/* from 다음에 차례가 돌아갈 '미완주(!rank)' 활성 참가자 인덱스.
+   완주한 참가자(rank > 0)는 차례에서 무조건 건너뛴다. 없으면 -1. */
+function E_nextUnranked_(room, from) {
+  var act = E_activeIdx_(room), left = E_unranked_(room), pos, i, idx;
+  if (!left.length) return -1;
   pos = act.indexOf(typeof from === 'number' ? from : room.turn);
-  room.turn = act[(pos + 1) % act.length];
+  for (i = 1; i <= act.length; i++) {
+    idx = act[(pos + i) % act.length];
+    if (left.indexOf(idx) >= 0) return idx;
+  }
+  return left[0];
+}
+
+function E_nextTurn_(room, from) {
+  room.turn = E_nextUnranked_(room, typeof from === 'number' ? from : room.turn);
+}
+
+/* 진행 중인데 room.turn 이 완주자/비활성 참가자를 가리키면 다음 미완주자로 바로잡는다.
+   (구버전 엔진에서 플레이하던 방도 이 함수로 스스로 고쳐진다) 바뀌었으면 true. */
+function E_fixTurn_(room) {
+  var left;
+  if (!room || room.phase !== 'playing') return false;
+  left = E_unranked_(room);
+  if (!left.length) {
+    if (room.turn !== -1) { room.turn = -1; return true; }
+    return false;
+  }
+  if (left.indexOf(room.turn) >= 0) return false;
+  room.turn = E_nextUnranked_(room, room.turn);
+  return true;
+}
+
+/* 화면에 보여 줄 차례 인덱스: 진행 중이고 미완주 활성 참가자에게만 차례가 있다.
+   room.turn 이 완주자를 가리키면 다음 미완주자로 간주한다. */
+function E_viewTurn_(room) {
+  var left;
+  if (!room || room.phase !== 'playing') return -1;
+  left = E_unranked_(room);
+  if (!left.length) return -1;
+  if (left.indexOf(room.turn) >= 0) return room.turn;
+  return E_nextUnranked_(room, room.turn);
 }
 
 function E_ranked_(room) {
@@ -367,9 +403,15 @@ function E_again_(room) {
   return room;
 }
 
-function E_call_(room, item, byName) {
-  var v = E_str_(item).trim(), pool, cm, act, i, p, info;
+function E_call_(room, item, byName, byHost) {
+  var v = E_str_(item).trim(), pool, cm, act, i, p, info, caller;
   if (room.phase !== 'playing') throw new Error('지금은 부를 수 없습니다.');
+  /* 이미 완주(rank > 0)한 참가자는 자기 차례로 부를 수 없다.
+     방장이 전체 호출판에서 대신 부르는 경우(byHost)만 예외로 둔다. */
+  caller = E_find_(room, E_str_(byName));
+  if (!byHost && caller && Number(caller.rank) > 0) {
+    throw new Error('이미 ' + Number(caller.rank) + '등으로 완주한 참가자는 부를 수 없습니다. 다른 분들의 차례를 기다려 주세요.');
+  }
   pool = E_pool_(room);
   if (pool.indexOf(v) < 0) throw new Error('이 방에 없는 숫자/단어입니다.');
   if (E_calledMap_(room)[v]) throw new Error('이미 부른 숫자/단어입니다.');
@@ -491,14 +533,22 @@ function E_act_(room, action, p, as) {
   if (action === 'call') {
     var who = E_str_(p.name);
     var isHost = E_host_(room, p);
+    var callerP = E_find_(room, who);
     if (room.phase !== 'playing') throw new Error('게임이 진행 중일 때만 부를 수 있습니다.');
+    /* 참가자 본인이 부를 때는 완주(rank > 0)한 사람을 거부한다.
+       방장(hostToken)이 전체 호출판에서 대신 부르는 것은 허용. */
+    if (!isHost && callerP && Number(callerP.rank) > 0) {
+      throw new Error('이미 ' + Number(callerP.rank) + '등으로 완주한 참가자는 부를 수 없습니다. 다른 분들의 차례를 기다려 주세요.');
+    }
+    /* 완주자에게 남아 있던 차례(구버전에서 넘어온 상태)를 다음 미완주자로 바로잡는다 */
+    E_fixTurn_(room);
     if (!isHost) {
-      if (!E_find_(room, who)) throw new Error('참가자를 찾을 수 없습니다.');
+      if (!callerP) throw new Error('참가자를 찾을 수 없습니다.');
       act = E_activeIdx_(room);
       if (room.turn !== E_findIdx_(room, who)) throw new Error('지금은 내 차례가 아닙니다.');
       if (act.indexOf(room.turn) < 0) throw new Error('지금은 부를 차례가 없습니다.');
     }
-    return E_call_(room, p.item, who || '방장') || room;
+    return E_call_(room, p.item, who || '방장', isHost) || room;
   }
 
   if (action === 'end') {
@@ -598,14 +648,15 @@ function E_meOnly_(room, asName) {
 /* 클라이언트로 보낼 화면용 상태 */
 function E_view_(room, asName) {
   var cm = E_calledMap_(room);
-  var players = [], me = null, i, p, info, has;
-  var turn = (room.phase === 'playing' && typeof room.turn === 'number') ? room.turn : -1;
+  var players = [], me = null, i, p, info, has, ranked;
+  var turn = E_viewTurn_(room);
   var size = room.size;
 
   for (i = 0; i < room.players.length; i++) {
     p = room.players[i];
     has = E_validBoard_(room, p.board);
     info = has ? E_lines_(p.board, size, cm) : { count: 0, marks: [], inLine: [] };
+    ranked = Number(p.rank) > 0;
     players.push({
       name: p.name,
       ready: !!p.ready,
@@ -613,7 +664,7 @@ function E_view_(room, asName) {
       lines: info.count,
       rank: Number(p.rank) || 0,
       lastPlace: !!p.lastPlace,
-      isTurn: turn === i
+      isTurn: turn === i && !ranked
     });
     if (p.name === E_str_(asName)) {
       me = {
@@ -625,8 +676,8 @@ function E_view_(room, asName) {
         board: p.board || [],
         marks: info.marks,
         inLine: info.inLine,
-        isTurn: turn === i,
-        canCall: room.phase === 'playing' && turn === i
+        isTurn: turn === i && !ranked,
+        canCall: room.phase === 'playing' && turn === i && !ranked
       };
     }
   }
