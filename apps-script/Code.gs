@@ -217,37 +217,18 @@ function E_allDone_(room) {
 }
 
 /* 모두 준비되어 자동 시작해도 되는 상태인가.
-   준비가 늦은 사람이 판을 아직 안 만들었으면 기다리고,
-   이미 경기에 끼지 않겠다고(ready=false) 표시한 사람은 기다리지 않는다. */
+   이름을 넣은 참가자 전원이 빙고판을 만들고 준비를 마쳐야 자동으로 시작한다.
+   아직 링크를 열지 않은 사람이 남아 있으면 기다린다.
+   (늦는 사람이 있으면 방장이 [게임 시작]을 눌러 빙고판이 있는 사람만으로 시작할 수 있다.) */
 function E_readyToStart_(room) {
-  var act = E_activeIdx_(room), i, p, has;
+  var act = E_activeIdx_(room), i, p;
   if (act.length < 2) return false;
   for (i = 0; i < (room.players || []).length; i++) {
     p = room.players[i];
-    has = E_validBoard_(room, p.board);
-    if (has && !p.ready) return false;
-    if (!has && p.board && p.board.length) return false;  /* 아직 만드는 중 */
-    if (!has && p.ready !== false) return false;          /* 아무 표시도 없는 사람이 남았다 */
+    if (!E_validBoard_(room, p.board)) return false;  /* 아직 빙고판을 만들지 않은 사람이 남았다 */
+    if (!p.ready) return false;                       /* 판은 만들었지만 아직 준비 완료 전 */
   }
-  for (i = 0; i < act.length; i++) if (!room.players[act[i]].ready) return false;
   return true;
-}
-
-/* 준비가 늦은 사람을 건너뛰고 시작해도 되는가:
-   판이 준비된 사람 전원이 ready 이고, 남은 사람 전원이 ready=false 로 표시한 상태 */
-function E_readySkipOk_(room) {
-  var act = E_activeIdx_(room), i, p, has, skip = 0;
-  if (act.length < 2) return false;
-  for (i = 0; i < (room.players || []).length; i++) {
-    p = room.players[i];
-    has = E_validBoard_(room, p.board);
-    if (has && !p.ready) return false;
-    if (!has && p.board && p.board.length) return false;
-    if (!has && p.ready === false) skip++;
-    else if (!has) return false;   /* 아직 아무 표시도 없는 사람이 남았다 */
-  }
-  for (i = 0; i < act.length; i++) if (!room.players[act[i]].ready) return false;
-  return skip > 0;
 }
 
 /* 순위 목록: 등수 오른 순서 → 빙고 줄 많은 순 */
@@ -421,9 +402,8 @@ function E_act_(room, action, p, as) {
     }
     if (p.ready === true || p.ready === false) pl.ready = p.ready;
     else if (action === 'ready') pl.ready = true;
-    /* 아직 준비 중인 사람이 있으면 기다리고, 늦은 사람은 건너뛰고 시작한다 */
+    /* 참가자 전원이 준비를 마치면 자동 시작 (아직 안 만든 사람이 있으면 기다린다) */
     if (room.autoStart && E_readyToStart_(room)) E_start_(room);
-    else if (room.autoStart && p.ready === false && E_readySkipOk_(room)) E_start_(room);
     return room;
   }
 

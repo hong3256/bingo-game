@@ -427,37 +427,18 @@ function E_allDone_(room) {
 }
 
 /* 모두 준비되어 자동 시작해도 되는 상태인가.
-   준비가 늦은 사람이 판을 아직 안 만들었으면 기다리고,
-   이미 경기에 끼지 않겠다고(ready=false) 표시한 사람은 기다리지 않는다. */
+   이름을 넣은 참가자 전원이 빙고판을 만들고 준비를 마쳐야 자동으로 시작한다.
+   아직 링크를 열지 않은 사람이 남아 있으면 기다린다.
+   (늦는 사람이 있으면 방장이 [게임 시작]을 눌러 빙고판이 있는 사람만으로 시작할 수 있다.) */
 function E_readyToStart_(room) {
-  var act = E_activeIdx_(room), i, p, has;
+  var act = E_activeIdx_(room), i, p;
   if (act.length < 2) return false;
   for (i = 0; i < (room.players || []).length; i++) {
     p = room.players[i];
-    has = E_validBoard_(room, p.board);
-    if (has && !p.ready) return false;
-    if (!has && p.board && p.board.length) return false;  /* 아직 만드는 중 */
-    if (!has && p.ready !== false) return false;          /* 아무 표시도 없는 사람이 남았다 */
+    if (!E_validBoard_(room, p.board)) return false;  /* 아직 빙고판을 만들지 않은 사람이 남았다 */
+    if (!p.ready) return false;                       /* 판은 만들었지만 아직 준비 완료 전 */
   }
-  for (i = 0; i < act.length; i++) if (!room.players[act[i]].ready) return false;
   return true;
-}
-
-/* 준비가 늦은 사람을 건너뛰고 시작해도 되는가:
-   판이 준비된 사람 전원이 ready 이고, 남은 사람 전원이 ready=false 로 표시한 상태 */
-function E_readySkipOk_(room) {
-  var act = E_activeIdx_(room), i, p, has, skip = 0;
-  if (act.length < 2) return false;
-  for (i = 0; i < (room.players || []).length; i++) {
-    p = room.players[i];
-    has = E_validBoard_(room, p.board);
-    if (has && !p.ready) return false;
-    if (!has && p.board && p.board.length) return false;
-    if (!has && p.ready === false) skip++;
-    else if (!has) return false;   /* 아직 아무 표시도 없는 사람이 남았다 */
-  }
-  for (i = 0; i < act.length; i++) if (!room.players[act[i]].ready) return false;
-  return skip > 0;
 }
 
 /* 순위 목록: 등수 오른 순서 → 빙고 줄 많은 순 */
@@ -631,9 +612,8 @@ function E_act_(room, action, p, as) {
     }
     if (p.ready === true || p.ready === false) pl.ready = p.ready;
     else if (action === 'ready') pl.ready = true;
-    /* 아직 준비 중인 사람이 있으면 기다리고, 늦은 사람은 건너뛰고 시작한다 */
+    /* 참가자 전원이 준비를 마치면 자동 시작 (아직 안 만든 사람이 있으면 기다린다) */
     if (room.autoStart && E_readyToStart_(room)) E_start_(room);
-    else if (room.autoStart && p.ready === false && E_readySkipOk_(room)) E_start_(room);
     return room;
   }
 
@@ -1057,6 +1037,29 @@ function addRecent(id, name) {
 }
 
 /* ===================== 방 상태 반영/폴링 ===================== */
+/* 구버전 서버(Apps Script) 호환:
+   예전 자동 시작 판정은 '빙고판이 없고 ready 가 false 가 아닌 사람'을 기다렸다.
+   그런데 새 방은 참가자 전원이 ready=false 로 시작해, 아직 링크를 열지 않은 사람이
+   '건너뛰기'처럼 보여 2명만 준비돼도 자동 시작돼 버렸다(3·4명 중 2명만 참여).
+   방장이 아직 참여 전인 이름을 ready=true 로 표시해 두면, 전원이 빙고판을 만들고
+   준비를 마칠 때까지 자동 시작을 기다린다. (빙고판이 없는 사람은 ready 와 상관없이
+   '참여 전'으로 보인다. 고친 엔진에서도 같은 결과라 나중에 서버를 새로 배포해도 된다.) */
+var MARKING = {};
+function markWaitingPlayers() {
+  if (!S.room || !S.hostToken || S.room.phase !== 'lobby') return;
+  var list = S.room.players || [], i, p, key;
+  for (i = 0; i < list.length; i++) {
+    p = list[i];
+    if (p.hasBoard || p.ready) continue;
+    key = S.roomId + '|' + p.name;
+    if (MARKING[key]) continue;
+    MARKING[key] = true;
+    (function (nm, k) {
+      callApi('ready', { room: S.roomId, as: '', name: nm }).then(function () { delete MARKING[k]; }, function () { delete MARKING[k]; });
+    })(p.name, key);
+  }
+}
+
 function applyRoom(v) {
   if (!v || v.unchanged) return;
   S.room = v;
@@ -1070,6 +1073,7 @@ function applyRoom(v) {
   S.sel = -1;
   render();
   updateChrome();
+  markWaitingPlayers();
 }
 
 function poll(silent) {
@@ -1430,12 +1434,15 @@ function viewLobby() {
 
   var hostCard = '';
   if (isHost) {
+    var waiting = [];
+    for (i = 0; i < r.players.length; i++) if (!r.players[i].hasBoard) waiting.push(r.players[i].name);
     hostCard = '<div class="card"><div class="step">방장</div><h2>진행</h2>' +
       '<label class="switch mt6"><input type="checkbox" data-act="toggle-auto"' + (r.autoStart ? ' checked' : '') + '>모두 준비되면 자동 시작</label>' +
       '<div class="row mt">' +
       '<button class="btn primary grow" data-act="start"' + (active >= 2 ? '' : ' disabled') + '>게임 시작</button>' +
       '<button class="btn ghost" data-act="host-add">＋ 이름</button></div>' +
       '<p class="muted tiny mt6">빙고판을 만든 사람만 경기에 들어갑니다. 지금 ' + active + '명 준비됨 (2명 이상 필요).</p>' +
+      (waiting.length ? '<p class="muted tiny mt6">아직 참여 전: ' + esc(waiting.join(', ')) + (r.autoStart ? ' — 모두 빙고판을 만들면 자동으로 시작돼요.' : '') + '</p>' : '') +
       '</div>';
   }
 
@@ -1538,9 +1545,27 @@ function viewWaiting() {
     v = board[i] === undefined ? '' : String(board[i]);
     cells += '<div class="cell' + (v ? '' : ' empty') + '">' + esc(v) + '</div>';
   }
+  /* 방장은 준비를 마친 뒤에도 시작할 수 있어야 한다 (늦는 사람을 빼고 2명만으로 시작 등) */
+  var hostBox = '';
+  if (S.hostToken) {
+    var hc = 0, waiting = [];
+    for (i = 0; i < r.players.length; i++) {
+      if (r.players[i].hasBoard) hc++;
+      else waiting.push(r.players[i].name);
+    }
+    hostBox = '<div class="card"><div class="step">방장</div><h2>진행</h2>' +
+      '<label class="switch mt6"><input type="checkbox" data-act="toggle-auto"' + (r.autoStart ? ' checked' : '') + '>모두 준비되면 자동 시작</label>' +
+      '<div class="row mt">' +
+      '<button class="btn primary grow" data-act="start"' + (hc >= 2 ? '' : ' disabled') + '>게임 시작</button>' +
+      '<button class="btn ghost" data-act="host-add">＋ 이름</button></div>' +
+      '<p class="muted tiny mt6">지금 ' + hc + '명 준비됨 (2명 이상 필요).</p>' +
+      (waiting.length ? '<p class="muted tiny mt6">아직 참여 전: ' + esc(waiting.join(', ')) + (r.autoStart ? ' — 모두 빙고판을 만들면 자동으로 시작돼요.' : '') + '</p>' : '') +
+      '</div>';
+  }
   return '' +
     '<div class="card center"><div class="step">준비 완료</div><h2>빙고판을 만들었어요!</h2>' +
     '<p class="muted mt6">방장이 시작하면 바로 게임이 열립니다. 이 화면은 2초마다 자동으로 새로 고침돼요.</p></div>' +
+    hostBox +
     '<div class="card boardcard"><div class="board" data-mode="' + r.mode + '" style="--n:' + r.size + '">' + cells + '</div></div>' +
     '<button class="btn ghost full" data-act="build-again">빙고판 다시 만들기</button>';
 }
@@ -1909,9 +1934,13 @@ function handleAct(act, el, ev) {
   if (act === 'add-name-ok') {
     var nm2 = String(($('addNameBox') && $('addNameBox').value) || '').trim();
     if (!nm2) { toast('이름을 넣어 주세요.'); return; }
+    var wasMe2 = S.me;
     api('addPlayer', { hostToken: S.hostToken, name: nm2 }).then(function (v) {
       if (!v) return;
       closeSheetIfAny();
+      /* 서버는 as 가 비면 name(방금 추가한 이름)을 '나'로 돌려준다.
+         아직 내 이름을 고르지 않았으면 그대로 로비에 남는다. */
+      if (!wasMe2) v.me = null;
       S.html = '';
       applyRoom(v);
       toast(nm2 + '님을 추가했어요.');
@@ -2104,6 +2133,7 @@ function createRoom() {
     try { history.replaceState(null, '', linkFor(S.roomId)); } catch (e) { }
     startPoll();
     render();
+    markWaitingPlayers();
     toast('방을 만들었어요. 링크를 참가자에게 보내 주세요!');
   }).catch(function (e) {
     S.busy = false;
