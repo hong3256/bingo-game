@@ -224,10 +224,11 @@ function E_allDone_(room) {
   return E_unranked_(room).length === 0;
 }
 
-/* 모두 준비되어 자동 시작해도 되는 상태인가.
-   이름을 넣은 참가자 전원이 빙고판을 만들고 준비를 마쳐야 자동으로 시작한다.
+/* 모두 준비되어 시작해도 되는 상태인가.
+   이름을 넣은 참가자 전원이 빙고판을 만들고 준비를 마쳐야 시작할 수 있다.
    아직 링크를 열지 않은 사람이 남아 있으면 기다린다.
-   (늦는 사람이 있으면 방장이 [게임 시작]을 눌러 빙고판이 있는 사람만으로 시작할 수 있다.) */
+   자동 시작도, 방장의 [게임 시작]도 이 조건을 통과해야만 시작된다.
+   (늦는 사람을 빼고 하려면 방장이 그 이름을 참가자 명단에서 뺀다) */
 function E_readyToStart_(room) {
   var act = E_activeIdx_(room), i, p;
   if (act.length < 2) return false;
@@ -237,6 +238,16 @@ function E_readyToStart_(room) {
     if (!p.ready) return false;                       /* 판은 만들었지만 아직 준비 완료 전 */
   }
   return true;
+}
+
+/* 아직 준비되지 않은 참가자 이름 목록 (빙고판 없음 / 빙고판만 있고 ready 아님) */
+function E_notReady_(room) {
+  var out = [], i, p;
+  for (i = 0; i < (room.players || []).length; i++) {
+    p = room.players[i];
+    if (!E_validBoard_(room, p.board) || !p.ready) out.push(p.name);
+  }
+  return out;
 }
 
 /* 순위 목록: 등수 오른 순서 → 빙고 줄 많은 순 */
@@ -270,6 +281,11 @@ function E_host_(room, p) {
 function E_start_(room) {
   var act = E_activeIdx_(room), i;
   if (act.length < 2) throw new Error('빙고판을 만든 사람이 2명 이상이어야 시작할 수 있습니다.');
+  /* 전원 board 완료 + ready === true 가 아니면 절대 시작하지 않는다 (자동 시작·방장 시작 모두) */
+  if (!E_readyToStart_(room)) {
+    var wait = E_notReady_(room);
+    throw new Error('전원이 빙고판을 만들고 준비를 마쳐야 시작할 수 있습니다. 아직 준비 전: ' + wait.join(', '));
+  }
   room.phase = 'playing';
   room.called = [];
   room.turn = act[0];
@@ -464,6 +480,11 @@ function E_act_(room, action, p, as) {
   if (action === 'start') {
     if (!E_host_(room, p)) throw new Error('방장만 시작할 수 있습니다.');
     if (room.phase !== 'lobby') throw new Error('이미 시작한 방입니다.');
+    /* 전원 준비 완료 전에는 방장도 시작할 수 없다 (자동 시작과 같은 조건) */
+    if (!E_readyToStart_(room)) {
+      var waitNames = E_notReady_(room);
+      if (waitNames.length) throw new Error('전원이 준비되어야 시작할 수 있습니다. 아직 준비 전: ' + waitNames.join(', '));
+    }
     return E_start_(room);
   }
 
@@ -510,6 +531,8 @@ function E_act_(room, action, p, as) {
     i = E_findIdx_(room, p.name);
     if (i < 0) throw new Error('그런 참가자가 없습니다.');
     room.players.splice(i, 1);
+    /* 뺀 뒤 남은 사람이 전원 준비 완료면 자동 시작 */
+    if (room.autoStart && room.phase === 'lobby' && E_readyToStart_(room)) E_start_(room);
     return room;
   }
 
