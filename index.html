@@ -419,11 +419,19 @@ function E_ranked_(room) {
   return c;
 }
 
+/* 아직 등수가 없는(=목표 빙고를 채우지 못한) 활성 참가자의 인덱스 */
+function E_unranked_(room) {
+  var act = E_activeIdx_(room), out = [], i;
+  for (i = 0; i < act.length; i++) {
+    if (!(Number(room.players[act[i]].rank) > 0)) out.push(act[i]);
+  }
+  return out;
+}
+
 function E_allDone_(room) {
-  var act = E_activeIdx_(room), i;
+  var act = E_activeIdx_(room);
   if (!act.length) return false;
-  for (i = 0; i < act.length; i++) if (!(Number(room.players[act[i]].rank) > 0)) return false;
-  return true;
+  return E_unranked_(room).length === 0;
 }
 
 /* 모두 준비되어 자동 시작해도 되는 상태인가.
@@ -482,6 +490,8 @@ function E_start_(room) {
     room.players[i].rank = 0;
     room.players[i].finishedAt = 0;
     room.players[i].finishLines = 0;
+    room.players[i].finishedBy = '';
+    room.players[i].lastPlace = false;
   }
   return room;
 }
@@ -511,6 +521,8 @@ function E_again_(room) {
     p.rank = 0;
     p.finishedAt = 0;
     p.finishLines = 0;
+    p.finishedBy = '';
+    p.lastPlace = false;
   }
   room.round = (Number(room.round) || 1) + 1;
   room.called = [];
@@ -544,8 +556,23 @@ function E_call_(room, item, byName) {
     }
   }
   E_nextTurn_(room, room.turn);
-  if (E_allDone_(room)) E_end_(room, 'all');
-  else if (room.called.length >= pool.length) E_end_(room, 'pool');
+  var left = E_unranked_(room);
+  if (!left.length) {
+    /* 전원 목표 달성 (마지막 여러 명이 같은 호출로 동시에 달성한 경우 포함) */
+    E_end_(room, 'all');
+  } else if (left.length === 1) {
+    /* 마지막 한 명만 남으면 그 사람을 마지막 순위(꼴찌)로 확정하고 바로 게임을 끝낸다.
+       (2인전 1명 완주, 3·4인전에서 나머지 전원 완주 모두 여기서 종료) */
+    p = room.players[left[0]];
+    p.rank = E_ranked_(room) + 1;
+    p.finishedAt = 0;
+    p.finishLines = E_lines_(p.board, room.size, cm).count;
+    p.finishedBy = '';
+    p.lastPlace = true;
+    E_end_(room, 'done');
+  } else if (room.called.length >= pool.length) {
+    E_end_(room, 'pool');
+  }
   return { called: v };
 }
 
@@ -745,6 +772,7 @@ function E_view_(room, asName) {
       hasBoard: has && p.hasBoard !== false,
       lines: info.count,
       rank: Number(p.rank) || 0,
+      lastPlace: !!p.lastPlace,
       isTurn: turn === i
     });
     if (p.name === E_str_(asName)) {
@@ -1060,6 +1088,36 @@ function markWaitingPlayers() {
   }
 }
 
+/* 구버전 Apps Script 서버 호환(마지막 한 명 남으면 자동 종료):
+   서버 엔진이 아직 '한 명만 남으면 종료'를 모르더라도, 방장 화면에서 진행 중인데
+   등수가 없는 활성 참가자가 1명 이하로 줄면 end 를 한 번 보내 바로 게임을 끝낸다.
+   (한 판(방+라운드)에 한 번만 보내도록 AUTOEND 로 막는다. 새 Code.gs 를 배포하면
+   서버가 먼저 ended 로 돌려주므로 이 요청은 나가지 않는다.) */
+var AUTOEND = {};
+function autoEndLastPlayer() {
+  if (!S.room || !S.hostToken || S.room.phase !== 'playing') return;
+  var list = S.room.players || [], left = 0, i, p;
+  for (i = 0; i < list.length; i++) {
+    p = list[i];
+    if (!p.hasBoard || Number(p.rank) > 0) continue;
+    left++;
+  }
+  if (left > 1) return;
+  var key = S.roomId + '|' + (Number(S.room.round) || 1);
+  if (AUTOEND[key]) return;
+  AUTOEND[key] = true;
+  callApi('end', { room: S.roomId, as: S.me, hostToken: S.hostToken }).then(function (v) {
+    if (!v || v.unchanged) return;
+    if (v.unverified) { delete AUTOEND[key]; setTimeout(function () { refresh(); }, 400); return; }
+    S.html = '';
+    applyRoom(v);
+  }).catch(function () {
+    /* 이미 끝났거나 잠시 실패한 경우: 다음 폴링에서 상태를 다시 본다 */
+    delete AUTOEND[key];
+    setTimeout(function () { refresh(); }, 500);
+  });
+}
+
 function applyRoom(v) {
   if (!v || v.unchanged) return;
   S.room = v;
@@ -1074,6 +1132,7 @@ function applyRoom(v) {
   render();
   updateChrome();
   markWaitingPlayers();
+  autoEndLastPlayer();
 }
 
 function poll(silent) {
@@ -1664,16 +1723,29 @@ function viewResult() {
   var all = sortedPlayers(r), list = [], i, p, medal, cls, out = '';
   for (i = 0; i < all.length; i++) if (all[i].hasBoard) list.push(all[i]);
   if (!list.length) list = all;
+  /* 아직 등수가 없는 사람 수. 구버전 서버가 end 로만 끝내 rank 0 인 채 ended 가 된
+     마지막 한 명도 꼴찌(마지막 순위)로 표시하고 순위 끝에 넣는다. */
+  var rankedCount = 0, openCount = 0;
+  for (i = 0; i < list.length; i++) {
+    if (Number(list[i].rank) > 0) rankedCount++;
+    else openCount++;
+  }
   var winner = '';
   for (i = 0; i < list.length; i++) {
     p = list[i];
-    medal = p.rank === 1 ? '🥇' : p.rank === 2 ? '🥈' : p.rank === 3 ? '🥉' : (i + 1);
+    var isOpen = !(Number(p.rank) > 0);
+    var isLast = isOpen && openCount === 1 && rankedCount > 0;
+    var shownRank = isOpen ? (isLast ? rankedCount + 1 : i + 1) : Number(p.rank);
+    medal = shownRank === 1 ? '🥇' : shownRank === 2 ? '🥈' : shownRank === 3 ? '🥉' : shownRank;
     cls = 'li';
-    if (p.rank === 1) cls = 'first';
+    if (Number(p.rank) === 1) cls = 'first';
     if (p.name === S.me) cls += ' mine';
+    var tail = '';
+    if (!isOpen) tail = ' · ' + shownRank + '등' + (p.lastPlace ? ' (꼴찌)' : '');
+    else if (isLast) tail = ' · ' + shownRank + '등 (꼴찌)';
     out += '<li class="' + cls + '"><span class="rk">' + medal + '</span><span class="nm">' + esc(p.name) + '</span>' +
-      '<span class="ln">' + p.lines + '줄' + (p.rank ? ' · ' + p.rank + '등' : '') + '</span></li>';
-    if (p.rank === 1 && !winner) winner = p.name;
+      '<span class="ln">' + p.lines + '줄' + tail + '</span></li>';
+    if (Number(p.rank) === 1 && !winner) winner = p.name;
   }
   if (!winner && list.length) winner = list[0].name;
 

@@ -209,11 +209,19 @@ function E_ranked_(room) {
   return c;
 }
 
+/* 아직 등수가 없는(=목표 빙고를 채우지 못한) 활성 참가자의 인덱스 */
+function E_unranked_(room) {
+  var act = E_activeIdx_(room), out = [], i;
+  for (i = 0; i < act.length; i++) {
+    if (!(Number(room.players[act[i]].rank) > 0)) out.push(act[i]);
+  }
+  return out;
+}
+
 function E_allDone_(room) {
-  var act = E_activeIdx_(room), i;
+  var act = E_activeIdx_(room);
   if (!act.length) return false;
-  for (i = 0; i < act.length; i++) if (!(Number(room.players[act[i]].rank) > 0)) return false;
-  return true;
+  return E_unranked_(room).length === 0;
 }
 
 /* 모두 준비되어 자동 시작해도 되는 상태인가.
@@ -272,6 +280,8 @@ function E_start_(room) {
     room.players[i].rank = 0;
     room.players[i].finishedAt = 0;
     room.players[i].finishLines = 0;
+    room.players[i].finishedBy = '';
+    room.players[i].lastPlace = false;
   }
   return room;
 }
@@ -301,6 +311,8 @@ function E_again_(room) {
     p.rank = 0;
     p.finishedAt = 0;
     p.finishLines = 0;
+    p.finishedBy = '';
+    p.lastPlace = false;
   }
   room.round = (Number(room.round) || 1) + 1;
   room.called = [];
@@ -334,8 +346,23 @@ function E_call_(room, item, byName) {
     }
   }
   E_nextTurn_(room, room.turn);
-  if (E_allDone_(room)) E_end_(room, 'all');
-  else if (room.called.length >= pool.length) E_end_(room, 'pool');
+  var left = E_unranked_(room);
+  if (!left.length) {
+    /* 전원 목표 달성 (마지막 여러 명이 같은 호출로 동시에 달성한 경우 포함) */
+    E_end_(room, 'all');
+  } else if (left.length === 1) {
+    /* 마지막 한 명만 남으면 그 사람을 마지막 순위(꼴찌)로 확정하고 바로 게임을 끝낸다.
+       (2인전 1명 완주, 3·4인전에서 나머지 전원 완주 모두 여기서 종료) */
+    p = room.players[left[0]];
+    p.rank = E_ranked_(room) + 1;
+    p.finishedAt = 0;
+    p.finishLines = E_lines_(p.board, room.size, cm).count;
+    p.finishedBy = '';
+    p.lastPlace = true;
+    E_end_(room, 'done');
+  } else if (room.called.length >= pool.length) {
+    E_end_(room, 'pool');
+  }
   return { called: v };
 }
 
@@ -535,6 +562,7 @@ function E_view_(room, asName) {
       hasBoard: has && p.hasBoard !== false,
       lines: info.count,
       rank: Number(p.rank) || 0,
+      lastPlace: !!p.lastPlace,
       isTurn: turn === i
     });
     if (p.name === E_str_(asName)) {
