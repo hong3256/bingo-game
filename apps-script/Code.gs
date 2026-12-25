@@ -294,12 +294,38 @@ function E_end_(room, why) {
   return room;
 }
 
+/* 직전 판 순위대로 참가자 순서를 바꾼다.
+   rank > 0 인 참가자를 1등 → 2등 → … → 꼴찌 순으로 앞에 두고,
+   순위가 없는 참가자(미참여 💤 또는 rank 0)는 원래 순서 그대로 뒤에 둔다.
+   다음 판은 이 room.players 순서대로 차례가 돌아간다. */
+function E_orderByRank_(room) {
+  var list = room.players || [], ranked = [], rest = [], i, p;
+  for (i = 0; i < list.length; i++) {
+    p = list[i];
+    if (Number(p.rank) > 0) ranked.push({ p: p, i: i, rank: Number(p.rank) });
+    else rest.push(p);
+  }
+  ranked.sort(function (a, b) {
+    if (a.rank !== b.rank) return a.rank - b.rank;
+    return a.i - b.i;
+  });
+  var out = [];
+  for (i = 0; i < ranked.length; i++) out.push(ranked[i].p);
+  for (i = 0; i < rest.length; i++) out.push(rest[i]);
+  room.players = out;
+}
+
 function E_again_(room) {
-  var act = E_activeIdx_(room), i, p;
+  var act = E_activeIdx_(room), i, p, active = [];
   if (act.length < 2) throw new Error('다시 하려면 빙고판을 가진 참가자가 2명 이상이어야 합니다.');
+  for (i = 0; i < act.length; i++) active.push(room.players[act[i]]);
+
+  /* 한 판 더: 다음 판 차례가 직전 판 1등 → 2등 → … → 꼴찌 순으로 돌아가게 참가자 순서를 맞춘다. */
+  E_orderByRank_(room);
+
   for (i = 0; i < room.players.length; i++) {
     p = room.players[i];
-    if (act.indexOf(i) >= 0) {
+    if (active.indexOf(p) >= 0) {
       p.board = E_autoBoard_(room);
       p.ready = true;
       p.hasBoard = true;
@@ -317,7 +343,8 @@ function E_again_(room) {
   room.round = (Number(room.round) || 1) + 1;
   room.called = [];
   room.phase = 'playing';
-  room.turn = act[0];
+  act = E_activeIdx_(room);
+  room.turn = act.length ? act[0] : -1;   /* 직전 판 1등(첫 번째 활성 참가자)부터 */
   room.startedAt = E_now_();
   room.endedAt = 0;
   room.endReason = '';
@@ -593,6 +620,7 @@ function E_view_(room, asName) {
     phase: room.phase,
     round: Number(room.round) || 1,
     rev: Number(room.rev) || 0,
+    againOrder: true,   /* 이 엔진은 한 판 더 할 때 직전 판 순위대로 차례를 정렬한다 (구버전 서버에는 없음) */
     autoStart: room.autoStart !== false,
     turn: turn,
     turnName: turn >= 0 && room.players[turn] ? room.players[turn].name : '',

@@ -504,12 +504,38 @@ function E_end_(room, why) {
   return room;
 }
 
+/* 직전 판 순위대로 참가자 순서를 바꾼다.
+   rank > 0 인 참가자를 1등 → 2등 → … → 꼴찌 순으로 앞에 두고,
+   순위가 없는 참가자(미참여 💤 또는 rank 0)는 원래 순서 그대로 뒤에 둔다.
+   다음 판은 이 room.players 순서대로 차례가 돌아간다. */
+function E_orderByRank_(room) {
+  var list = room.players || [], ranked = [], rest = [], i, p;
+  for (i = 0; i < list.length; i++) {
+    p = list[i];
+    if (Number(p.rank) > 0) ranked.push({ p: p, i: i, rank: Number(p.rank) });
+    else rest.push(p);
+  }
+  ranked.sort(function (a, b) {
+    if (a.rank !== b.rank) return a.rank - b.rank;
+    return a.i - b.i;
+  });
+  var out = [];
+  for (i = 0; i < ranked.length; i++) out.push(ranked[i].p);
+  for (i = 0; i < rest.length; i++) out.push(rest[i]);
+  room.players = out;
+}
+
 function E_again_(room) {
-  var act = E_activeIdx_(room), i, p;
+  var act = E_activeIdx_(room), i, p, active = [];
   if (act.length < 2) throw new Error('다시 하려면 빙고판을 가진 참가자가 2명 이상이어야 합니다.');
+  for (i = 0; i < act.length; i++) active.push(room.players[act[i]]);
+
+  /* 한 판 더: 다음 판 차례가 직전 판 1등 → 2등 → … → 꼴찌 순으로 돌아가게 참가자 순서를 맞춘다. */
+  E_orderByRank_(room);
+
   for (i = 0; i < room.players.length; i++) {
     p = room.players[i];
-    if (act.indexOf(i) >= 0) {
+    if (active.indexOf(p) >= 0) {
       p.board = E_autoBoard_(room);
       p.ready = true;
       p.hasBoard = true;
@@ -527,7 +553,8 @@ function E_again_(room) {
   room.round = (Number(room.round) || 1) + 1;
   room.called = [];
   room.phase = 'playing';
-  room.turn = act[0];
+  act = E_activeIdx_(room);
+  room.turn = act.length ? act[0] : -1;   /* 직전 판 1등(첫 번째 활성 참가자)부터 */
   room.startedAt = E_now_();
   room.endedAt = 0;
   room.endReason = '';
@@ -803,6 +830,7 @@ function E_view_(room, asName) {
     phase: room.phase,
     round: Number(room.round) || 1,
     rev: Number(room.rev) || 0,
+    againOrder: true,   /* 이 엔진은 한 판 더 할 때 직전 판 순위대로 차례를 정렬한다 (구버전 서버에는 없음) */
     autoStart: room.autoStart !== false,
     turn: turn,
     turnName: turn >= 0 && room.players[turn] ? room.players[turn].name : '',
@@ -1642,6 +1670,25 @@ function sortedPlayers(r) {
   return list;
 }
 
+/* 다음 판 차례 순서: 직전 판 순위(1등→2등→…→꼴찌) 순, 순위 없는 참가자는 뒤에 기존 순서대로.
+   (엔진 E_orderByRank_ 와 같은 규칙 — 결과 화면 미리보기용) */
+function nextRoundOrder(r) {
+  var list = (r && r.players) || [], ranked = [], rest = [], i, p;
+  for (i = 0; i < list.length; i++) {
+    p = list[i];
+    if (Number(p.rank) > 0) ranked.push({ p: p, i: i, rank: Number(p.rank) });
+    else rest.push(p);
+  }
+  ranked.sort(function (a, b) {
+    if (a.rank !== b.rank) return a.rank - b.rank;
+    return a.i - b.i;
+  });
+  var out = [];
+  for (i = 0; i < ranked.length; i++) out.push(ranked[i].p);
+  for (i = 0; i < rest.length; i++) out.push(rest[i]);
+  return out;
+}
+
 function viewScores(r) {
   var list = sortedPlayers(r), out = '', i, p, medal = '', cls;
   for (i = 0; i < list.length; i++) {
@@ -1749,15 +1796,28 @@ function viewResult() {
   }
   if (!winner && list.length) winner = list[0].name;
 
+  /* 다음 판 순서 안내 (직전 판 1등 → 2등 → … 순) */
+  var next = nextRoundOrder(r), orderNames = [], ni;
+  for (ni = 0; ni < next.length; ni++) if (next[ni].hasBoard) orderNames.push(next[ni].name);
+  var orderNote = '';
+  if (orderNames.length >= 2) {
+    if (r.againOrder) {
+      orderNote = '<div class="hint">다음 판은 이 순서로 차례가 돌아가요<br><b>' + esc(orderNames.join(' → ')) + '</b></div>';
+    } else {
+      orderNote = '<div class="hint">⚠️ 지금 연결된 서버가 예전 버전이라 ‘한 판 더’를 눌러도 차례는 기존 순서 그대로예요.<br>' +
+        '서버를 새 버전으로 배포하면 다음 판부터 <b>' + esc(orderNames.join(' → ')) + '</b> 순서로 시작해요.</div>';
+    }
+  }
+
   var hostBtn = S.hostToken
-    ? '<button class="btn primary full" data-act="again">한 판 더 (새 빙고판)</button>'
+    ? '<button class="btn primary full" data-act="again">' + (r.againOrder ? '한 판 더 (직전 순위대로 새 빙고판)' : '한 판 더 (새 빙고판)') + '</button>'
     : '<div class="hint">방장이 새 판을 시작하면 자동으로 넘어갑니다.</div>';
 
   return '' +
     '<div class="card"><div class="result-hero"><div class="trophy">🏆</div>' +
     '<h1>' + esc(winner) + ' 우승!</h1>' +
     '<p class="muted mt6">' + r.round + '판 · ' + r.size + '×' + r.size + ' · 목표 ' + r.target + '줄</p></div>' +
-    '<ul class="ranklist">' + out + '</ul></div>' +
+    '<ul class="ranklist">' + out + '</ul>' + orderNote + '</div>' +
     hostBtn;
 }
 
@@ -1989,12 +2049,24 @@ function handleAct(act, el, ev) {
     return;
   }
   if (act === 'again') {
-    if (!confirm('같은 인원으로 새 빙고판을 만들어 한 판 더 할까요?')) return;
+    var ask = r && r.againOrder
+      ? '같은 인원으로 새 빙고판을 만들어 한 판 더 할까요?\n직전 판 순위(1등부터) 순서로 차례가 돌아갑니다.'
+      : '같은 인원으로 새 빙고판을 만들어 한 판 더 할까요?';
+    if (!confirm(ask)) return;
+    var wantOrder = [], wp = r ? nextRoundOrder(r) : [], wi;
+    for (wi = 0; wi < wp.length; wi++) if (wp[wi].hasBoard) wantOrder.push(wp[wi].name);
     api('again', { hostToken: S.hostToken }).then(function (v) {
       if (!v) return;
       S.html = '';
       applyRoom(v);
-      toast('새 판을 시작합니다!');
+      /* 구버전 서버 호환: 서버가 직전 순위대로 순서를 바꾸지 못하면 솔직하게 알려 준다 */
+      var gotOrder = [], gi;
+      for (gi = 0; gi < (v.players || []).length; gi++) if (v.players[gi].hasBoard) gotOrder.push(v.players[gi].name);
+      if (wantOrder.length >= 2 && gotOrder.join('|') === wantOrder.join('|')) {
+        toast('새 판을 시작합니다! ' + gotOrder[0] + '님부터 차례가 돌아가요.');
+      } else {
+        toast('새 판을 시작합니다! (서버가 예전 버전이라 차례는 기존 순서 그대로예요)', 4200);
+      }
     });
     return;
   }
